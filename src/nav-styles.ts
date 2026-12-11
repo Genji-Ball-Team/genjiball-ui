@@ -1,0 +1,58 @@
+/**
+ * The styles of the nav, the segmented switch and the tabs, as plain strings with no DOM code, so
+ * the build can also write them into base.css (scripts/build-assets.js). A page's header is then
+ * drawn right from its first paint, before the component scripts load.
+ */
+
+/**
+ * The brand sheet's nav item, shared with the tabs: muted text, and the active one on `raised` in
+ * full text colour with its icon in green. An item without an icon gets a short green bar instead,
+ * so green always marks the active item. `active` is the selector for the active state.
+ */
+export function itemStyles(item: string, active: string): string {
+  return `${item} {
+  position: relative; display: inline-flex; flex: none; align-items: center; gap: 6px; block-size: 32px; margin: 0;
+  padding: 0 0.65rem; border: 0; border-radius: var(--r); background: none; color: var(--muted);
+  font: inherit; font-size: var(--compact-size); font-weight: 550; line-height: 1; text-decoration: none; white-space: nowrap;
+  cursor: pointer; -webkit-tap-highlight-color: transparent;
+}
+${item}:hover { color: var(--soft); }
+${item}:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+${item} > gb-icon { inline-size: 18px; block-size: 18px; }
+${item}${active} { background: var(--raised); color: var(--fg); }
+${item}${active} > gb-icon { color: var(--green); }
+${item}${active}:not(:has(> gb-icon))::after {
+  content: ""; position: absolute; inset-inline: 0.65rem; inset-block-end: 4px; block-size: 2px;
+  border-radius: 1px; background: var(--green);
+}
+@media (pointer: coarse) { ${item} { block-size: 40px; } }`;
+}
+
+/**
+ * One row that scrolls sideways on a narrow screen rather than wrapping, so the items stay in
+ * reading order and the page below doesn't move. A scrolling box clips what's outside it, so 4px of
+ * padding (taken back with a negative margin) keeps the focus ring whole.
+ */
+export const rowStyles =
+  "display: flex; gap: 4px; margin: -4px; padding: 4px; overflow-x: auto; scrollbar-width: none;";
+
+export const navStyles = `gb-nav { ${rowStyles} }
+gb-nav[hidden] { display: none; }
+gb-nav::-webkit-scrollbar { display: none; }
+${itemStyles("gb-nav > a", '[aria-current]:not([aria-current="false"])')}`;
+
+export const segmentedStyles = `gb-segmented {
+  display: inline-flex; gap: 2px; padding: 3px; vertical-align: middle;
+  border: 1px solid var(--control-border); border-radius: var(--r); background: var(--panel);
+}
+gb-segmented[hidden] { display: none; }
+${itemStyles(
+  "gb-segmented > :is(button, a)",
+  ':is([aria-checked="true"], [aria-current]:not([aria-current="false"]))',
+)}
+/* The track already has the 6px corners; the options inside it step down to the small radius. */
+gb-segmented > :is(button, a) { border-radius: var(--r-chip); }
+gb-segmented > button:disabled { cursor: not-allowed; opacity: 0.5; }`;
+
+/** What the build adds to base.css: the styles of the components a page shows before its scripts run. */
+export const earlyStyles = [navStyles, segmentedStyles].join("\n");
