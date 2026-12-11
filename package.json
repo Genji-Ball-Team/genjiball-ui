@@ -9,7 +9,10 @@
       "types": "./dist/*.d.ts",
       "default": "./dist/*.js"
     },
-    "./*.css": "./dist/*.css"
+    "./*.css": "./dist/*.css",
+    "./icons/*.svg": "./dist/icons/*.svg",
+    "./fonts/*": "./dist/fonts/*",
+    "./package.json": "./package.json"
   },
   "files": [
     "dist/"
