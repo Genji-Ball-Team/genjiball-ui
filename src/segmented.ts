@@ -1,21 +1,8 @@
 import { defineElement } from "./define.js";
 import { lightStyles } from "./light-styles.js";
-import { itemStyles } from "./nav.js";
+import { segmentedStyles } from "./nav-styles.js";
 
-const styles = `gb-segmented {
-  display: inline-flex; gap: 2px; padding: 3px; vertical-align: middle;
-  border: 1px solid var(--control-border); border-radius: var(--r); background: var(--panel);
-}
-gb-segmented[hidden] { display: none; }
-${itemStyles(
-  "gb-segmented > :is(button, a)",
-  ':is([aria-checked="true"], [aria-current]:not([aria-current="false"]))',
-)}
-/* The track already has the 6px corners; the options inside it step down to the small radius. */
-gb-segmented > :is(button, a) { border-radius: var(--r-chip); }
-gb-segmented > button:disabled { cursor: not-allowed; opacity: 0.5; }`;
-
-const adoptStyles = lightStyles(styles);
+const adoptStyles = lightStyles(segmentedStyles);
 
 /**
  * `<gb-segmented label="Region">`: one choice out of 2 to 4 short options, all in view (brand.md,

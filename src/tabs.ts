@@ -1,6 +1,6 @@
 import { defineElement } from "./define.js";
 import { lightStyles } from "./light-styles.js";
-import { itemStyles, rowStyles } from "./nav.js";
+import { itemStyles, rowStyles } from "./nav-styles.js";
 
 const styles = `gb-tabs { display: block; }
 gb-tabs[hidden] { display: none; }
