@@ -101,3 +101,22 @@ test("no text, no tooltip", () => {
   element.show();
   expect(element.open).toBe(false);
 });
+
+test("a gb- control defined after the tooltip gets the text as its description once it is", async () => {
+  const element = make("Copies the code", "<gb-late-control>Copy</gb-late-control>");
+  const trigger = element.trigger as HTMLElement;
+  expect(trigger.getAttribute("aria-describedby")).toBe(tip(element)?.id);
+  customElements.define(
+    "gb-late-control",
+    class extends HTMLElement {
+      constructor() {
+        super();
+        this.attachShadow({ mode: "open" }).append(document.createElement("button"));
+      }
+    },
+  );
+  await customElements.whenDefined("gb-late-control");
+  await Promise.resolve();
+  expect(trigger.getAttribute("aria-description")).toBe("Copies the code");
+  expect(trigger.hasAttribute("aria-describedby")).toBe(false);
+});
