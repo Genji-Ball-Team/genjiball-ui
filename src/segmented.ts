@@ -47,6 +47,8 @@ export class GbSegmented extends HTMLElement {
 
   // Options can arrive after the element is defined (while the page is parsed) or be added later.
   #observer: MutationObserver | undefined;
+  // The aria-label this element set from `label`, so it never removes one the page gave it.
+  #ariaLabel: string | null = null;
 
   constructor() {
     super();
@@ -101,8 +103,13 @@ export class GbSegmented extends HTMLElement {
 
   #sync(): void {
     const label = this.getAttribute("label");
-    if (label) this.setAttribute("aria-label", label);
-    else this.removeAttribute("aria-label");
+    if (label) {
+      this.setAttribute("aria-label", label);
+      this.#ariaLabel = label;
+    } else if (this.#ariaLabel !== null) {
+      if (this.getAttribute("aria-label") === this.#ariaLabel) this.removeAttribute("aria-label");
+      this.#ariaLabel = null;
+    }
 
     const buttons = this.#buttons;
     this.setAttribute("role", buttons.length ? "radiogroup" : "group");

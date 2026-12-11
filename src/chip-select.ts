@@ -54,6 +54,8 @@ export class GbChipSelect extends HTMLElement {
   static readonly observedAttributes = ["label", "value"];
 
   #observer: MutationObserver | undefined;
+  // The aria-label this element set from `label`, so it never removes one the page gave it.
+  #ariaLabel: string | null = null;
 
   constructor() {
     super();
@@ -100,8 +102,13 @@ export class GbChipSelect extends HTMLElement {
 
   #sync(): void {
     const label = this.getAttribute("label");
-    if (label) this.setAttribute("aria-label", label);
-    else this.removeAttribute("aria-label");
+    if (label) {
+      this.setAttribute("aria-label", label);
+      this.#ariaLabel = label;
+    } else if (this.#ariaLabel !== null) {
+      if (this.getAttribute("aria-label") === this.#ariaLabel) this.removeAttribute("aria-label");
+      this.#ariaLabel = null;
+    }
     this.setAttribute("role", "group");
 
     const wanted = this.#wanted();
