@@ -7,6 +7,7 @@ import {
   timeTicks,
 } from "./chart-scale.js";
 import type { Tier } from "./chip.js";
+import { srOnly } from "./visually-hidden.js";
 
 /** A tier threshold: a dashed line in the tier's colour with its chip. */
 export interface TierLine {
@@ -44,7 +45,7 @@ export const tipStyles = `.tip {
 .down { color: var(--down); }
 .none { color: var(--muted); }
 .go { color: var(--green); font-size: var(--small-size); font-weight: 650; }
-.gb-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gb-sr { ${srOnly} }
 @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }`;
 
 // What the line charts share: a recessive grid and axis, the tier lines and chips in their tier's

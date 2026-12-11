@@ -1,4 +1,5 @@
 import { defineElement, upgradeProperties } from "./define.js";
+import { srOnly } from "./visually-hidden.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -49,7 +50,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 :host([busy]) .label, .flashing .label { opacity: 0; }
 :host([busy]) .spinner, .flashing .feedback { visibility: visible; }
 :host([busy]) .flashing .feedback { visibility: hidden; }
-.status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.status { ${srOnly} }
 :host([busy]) button { cursor: progress; }
 :host([disabled]) button { cursor: not-allowed; opacity: 0.5; }
 

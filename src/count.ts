@@ -1,10 +1,11 @@
 import { defineElement, upgradeProperties } from "./define.js";
 import { durationMs, motionAllowed } from "./motion.js";
 import { tokens } from "./tokens.js";
+import { srOnly } from "./visually-hidden.js";
 
 const styles = `:host { display: inline; position: relative; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :host([hidden]) { display: none; }
-.gb-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`;
+.gb-sr { ${srOnly} }`;
 
 const format = new Intl.NumberFormat("en", { maximumFractionDigits: 0 });
 

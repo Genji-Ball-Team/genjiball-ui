@@ -1,6 +1,7 @@
 import "./button.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { lower, raise } from "./overlay.js";
+import { srOnly } from "./visually-hidden.js";
 
 export type ToastKind = "success" | "error";
 
@@ -61,7 +62,7 @@ const regionStyles = `:host {
   max-inline-size: calc(100vw - 32px); pointer-events: none;
 }
 ::slotted(*) { pointer-events: auto; }
-.announce { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.announce { ${srOnly} }
 @media (max-width: 600px) { :host { inset-inline: 12px; align-items: center; max-inline-size: none; } }`;
 
 /**
