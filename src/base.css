@@ -157,13 +157,13 @@ output,
 /* Components before their scripts load. A page paints at least one frame before its module runs,
    and a custom element is an empty inline box until then. These keep each one's size and hide what
    isn't ready (never one marked `hidden`), so nothing opens, flashes or jumps when the script
-   arrives. The nav and the segmented switch get their full styles, added at the end by the build. */
-gb-skeleton:not(:defined, [hidden]) {
+   arrives. Each is in :where(), so a page's own size for it wins. The nav and the segmented switch get their full styles, added at the end by the build. */
+gb-skeleton:where(:not(:defined, [hidden])) {
   display: block;
   block-size: 9px;
   visibility: hidden;
 }
-gb-skeleton[block]:not(:defined, [hidden]) {
+gb-skeleton:where([block]:not(:defined, [hidden])) {
   block-size: auto;
   min-block-size: 30px;
 }
@@ -174,7 +174,7 @@ gb-skeleton[block]:not(:defined, [hidden]) {
 :is(gb-popover, gb-menu):not(:defined, [hidden]) > :last-child:not(:first-child) {
   display: none;
 }
-gb-button:not(:defined, [hidden]) {
+gb-button:where(:not(:defined, [hidden])) {
   display: inline-grid;
   place-items: center;
   block-size: 36px;
@@ -187,7 +187,7 @@ gb-button:not(:defined, [hidden]) {
   visibility: hidden;
 }
 /* The search's empty box, painted, so the field is there from the first frame. */
-gb-search:not(:defined, [hidden]) {
+gb-search:where(:not(:defined, [hidden])) {
   display: block;
   block-size: 36px;
   box-sizing: border-box;
@@ -196,17 +196,17 @@ gb-search:not(:defined, [hidden]) {
   background: var(--raised);
 }
 /* With its label shown: the label's line and the gap above the box, kept empty. */
-gb-search:not(:defined, [hidden]):not([hide-label]) {
+gb-search:where(:not(:defined, [hidden], [hide-label])) {
   block-size: calc(36px + 5px + var(--small-size) * 1.5);
   border: 0;
   background: none;
 }
 @media (pointer: coarse) {
-  gb-button:not(:defined, [hidden]),
-  gb-search:not(:defined, [hidden])[hide-label] {
+  gb-button:where(:not(:defined, [hidden])),
+  gb-search:where([hide-label]:not(:defined, [hidden])) {
     block-size: 40px;
   }
-  gb-search:not(:defined, [hidden]):not([hide-label]) {
+  gb-search:where(:not(:defined, [hidden], [hide-label])) {
     block-size: calc(40px + 5px + var(--small-size) * 1.5);
   }
 }
