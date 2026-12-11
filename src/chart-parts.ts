@@ -70,6 +70,20 @@ export function draw<K extends keyof SVGElementTagNameMap>(
   return element;
 }
 
+/**
+ * Goes to a point's `href` when it's a web page: http, https or the page's own scheme (a relative
+ * link in the host tool). Anything else, `javascript:` say, is ignored.
+ */
+export function goTo(href: string): void {
+  let url: URL;
+  try {
+    url = new URL(href, location.href);
+  } catch {
+    return;
+  }
+  if (["http:", "https:", location.protocol].includes(url.protocol)) location.assign(url.href);
+}
+
 export function span(className: string, text: string): HTMLSpanElement {
   const element = document.createElement("span");
   element.className = className;

@@ -6,6 +6,7 @@ import {
   chartStyles,
   draw,
   format,
+  goTo,
   gridLines,
   plotPad as pad,
   span,
@@ -318,7 +319,7 @@ export class GbRatingChart extends HTMLElement {
     const proceed = this.dispatchEvent(
       new CustomEvent("open", { detail, bubbles: true, cancelable: true }),
     );
-    if (proceed && point.href) location.assign(point.href);
+    if (proceed && point.href) goTo(point.href);
   }
 
   #show(index: number, announce = false): void {

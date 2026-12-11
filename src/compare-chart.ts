@@ -7,6 +7,7 @@ import {
   chartStyles,
   draw,
   format,
+  goTo,
   gridLines,
   plotPad,
   span,
@@ -428,7 +429,7 @@ export class GbCompareChart extends HTMLElement {
     const proceed = this.dispatchEvent(
       new CustomEvent("open", { detail, bubbles: true, cancelable: true }),
     );
-    if (proceed && point.href) location.assign(point.href);
+    if (proceed && point.href) goTo(point.href);
   }
 
   #show(stopIndex: number, owner: number, announce = false): void {
