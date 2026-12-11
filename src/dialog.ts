@@ -99,8 +99,10 @@ export class GbDialog extends HTMLElement {
     this.#heading.textContent = this.label;
   }
 
+  // Taken off the page while open, it closes as `cancel` and fires `close`, so whoever waits on it
+  // (confirmDialog's promise) gets an answer.
   disconnectedCallback(): void {
-    if (this.#dialog.open) this.#dialog.close();
+    this.close("cancel");
   }
 
   attributeChangedCallback(): void {

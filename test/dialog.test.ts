@@ -117,3 +117,33 @@ test("confirmDialog resolves false on cancel, with a primary action when not dan
   actions(dialog)[0]?.click();
   await expect(answer).resolves.toBe(false);
 });
+
+test("taken off the page while open, it closes as cancel and fires close once", () => {
+  const element = make();
+  const closes: string[] = [];
+  element.addEventListener("close", () => closes.push(element.returnValue));
+  element.show();
+  element.remove();
+  expect(element.open).toBe(false);
+  expect(closes).toEqual(["cancel"]);
+});
+
+test("confirmDialog resolves false when its dialog is taken off the page", async () => {
+  const answer = confirmDialog({ title: "Leave the lobby?", action: "Leave" });
+  const dialog = document.querySelector("gb-dialog") as GbDialog;
+  const closes: string[] = [];
+  dialog.addEventListener("close", () => closes.push(dialog.returnValue));
+  document.body.replaceChildren();
+  await expect(answer).resolves.toBe(false);
+  expect(closes).toEqual(["cancel"]);
+});
+
+test("a confirmDialog answered with the action fires close only once", async () => {
+  const answer = confirmDialog({ title: "Leave the lobby?", action: "Leave" });
+  const dialog = document.querySelector("gb-dialog") as GbDialog;
+  let closes = 0;
+  dialog.addEventListener("close", () => closes++);
+  actions(dialog)[1]?.click();
+  await expect(answer).resolves.toBe(true);
+  expect(closes).toBe(1);
+});
