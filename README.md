@@ -139,6 +139,22 @@ Kyoryu <gb-chip title-chip="god">God</gb-chip> <gb-chip tier="sovereign">Soverei
 
 The text is the chip's content, so it shows before the script loads; it's drawn uppercase.
 
+`<gb-chip-select>` is a row of chips to pick any number of, such as the tiers in a filter:
+
+```ts
+import "@genji-ball-team/ui/chip-select.js"; // registers <gb-chip-select>
+```
+
+```html
+<gb-chip-select label="Tier" value="master,grandmaster">
+  <button value="grandmaster" tier="grandmaster">Grandmaster</button>
+  <button value="master" tier="master">Master</button>
+  <button value="none">No tier</button>
+</gb-chip-select>
+```
+
+Each `<button>` child is a toggle button (`aria-pressed`) in the tab order, in its tier's colour when it has a `tier`, else green. `label` names the group for screen readers. `values` are the picked options' values (their `value` attribute, else their text) in the options' order, and the `value` attribute holds them joined by commas, so **an option's value can't contain a comma**. Picking or unpicking one fires `change` (not when the app sets them); a disabled option can't be toggled. No shadow root; the styles are added to the page once, like the field's.
+
 ### Toasts
 
 ```ts

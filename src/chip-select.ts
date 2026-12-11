@@ -48,7 +48,7 @@ const adoptStyles = lightStyles(styles);
  * - `tier` on an option: one of the tiers, shown in that tier's colour.
  * - Each option is a toggle button (`aria-pressed`), each in the tab order. `values` are the picked
  *   options' values (their `value` attribute, else their text) in the options' order; the `value`
- *   attribute holds them joined by commas. Picking or unpicking one fires `change` (not when the app
+ *   attribute holds them joined by commas, so a value can't contain a comma. Picking or unpicking one fires `change` (not when the app
  *   sets them). A disabled option can't be toggled.
  */
 export class GbChipSelect extends HTMLElement {
