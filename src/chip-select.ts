@@ -1,6 +1,7 @@
 import { tiers } from "./chip.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { optionValue } from "./option-value.js";
 
 // A picked chip says so three ways: its border and fill in its colour, its text in `fg`, and a check
 // after the text, so it doesn't rest on colour alone (screen readers get `aria-pressed`, the ✓ has an
@@ -89,7 +90,7 @@ export class GbChipSelect extends HTMLElement {
   /** The picked options' values, in the options' order. */
   get values(): string[] {
     const wanted = this.#wanted();
-    return this.options.map(valueOf).filter((value) => wanted.has(value));
+    return this.options.map(optionValue).filter((value) => wanted.has(value));
   }
 
   set values(values: readonly string[]) {
@@ -115,24 +116,20 @@ export class GbChipSelect extends HTMLElement {
     const wanted = this.#wanted();
     for (const button of this.options) {
       button.type = "button";
-      button.setAttribute("aria-pressed", String(wanted.has(valueOf(button))));
+      button.setAttribute("aria-pressed", String(wanted.has(optionValue(button))));
     }
   }
 
   readonly #onClick = (event: MouseEvent): void => {
     const button = event.target instanceof Element ? event.target.closest("button") : null;
     if (button?.parentElement !== this || button.disabled) return;
-    const value = valueOf(button);
+    const value = optionValue(button);
     const picked = this.values;
     this.values = picked.includes(value)
       ? picked.filter((v) => v !== value)
-      : this.options.map(valueOf).filter((v) => v === value || picked.includes(v));
+      : this.options.map(optionValue).filter((v) => v === value || picked.includes(v));
     this.dispatchEvent(new Event("change", { bubbles: true }));
   };
-}
-
-function valueOf(button: HTMLButtonElement): string {
-  return button.getAttribute("value") ?? button.textContent.trim();
 }
 
 defineElement("gb-chip-select", GbChipSelect);
