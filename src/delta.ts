@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { motionAllowed } from "./motion.js";
 
 // Never colour alone (brand.md, Colour): the arrow says which way, the colour only repeats it.
@@ -44,6 +44,7 @@ export class GbDelta extends HTMLElement {
     this.#shown.setAttribute("part", "value");
     this.#spoken.className = "gb-sr";
     this.#root.append(style, this.#shown, this.#spoken);
+    upgradeProperties(this, ["value"]);
   }
 
   connectedCallback(): void {

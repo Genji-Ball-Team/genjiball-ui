@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { follow, lower, raise, surfaceStyles } from "./overlay.js";
 
@@ -56,6 +56,7 @@ export class GbTooltip extends HTMLElement {
     this.addEventListener("pointerdown", () => this.hide());
     this.addEventListener("focusin", this.#onFocusIn);
     this.addEventListener("focusout", () => this.hide());
+    upgradeProperties(this, ["text"]);
   }
 
   connectedCallback(): void {

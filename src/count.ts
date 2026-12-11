@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { durationMs, motionAllowed } from "./motion.js";
 import { tokens } from "./tokens.js";
 
@@ -45,6 +45,7 @@ export class GbCount extends HTMLElement {
     this.#shown.setAttribute("part", "value");
     this.#spoken.className = "gb-sr";
     this.#root.append(style, this.#shown, this.#spoken);
+    upgradeProperties(this, ["value"]);
   }
 
   connectedCallback(): void {

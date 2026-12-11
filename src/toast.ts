@@ -1,5 +1,5 @@
 import "./button.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lower, raise } from "./overlay.js";
 
 export type ToastKind = "success" | "error";
@@ -109,6 +109,7 @@ export class GbToast extends HTMLElement {
     this.addEventListener("focusin", this.#onFocusIn);
     this.addEventListener("focusout", this.#onFocusOut);
     this.addEventListener("keydown", this.#onKeydown);
+    upgradeProperties(this, ["kind"]);
   }
 
   connectedCallback(): void {

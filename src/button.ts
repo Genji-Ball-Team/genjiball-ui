@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -109,6 +109,7 @@ export class GbButton extends HTMLElement {
     this.#root.append(style, this.#button, this.#status);
     // Registered first, so a busy or disabled button stops the click before the app's own listeners.
     this.addEventListener("click", this.#onClick, { capture: true });
+    upgradeProperties(this, ["variant", "disabled", "busy"]);
   }
 
   connectedCallback(): void {

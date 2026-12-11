@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { itemStyles } from "./nav.js";
 
@@ -54,6 +54,7 @@ export class GbSegmented extends HTMLElement {
     super();
     this.addEventListener("click", this.#onClick);
     this.addEventListener("keydown", this.#onKeydown);
+    upgradeProperties(this, ["value"]);
   }
 
   connectedCallback(): void {

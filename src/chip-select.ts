@@ -1,5 +1,5 @@
 import { tiers } from "./chip.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 
 // A picked chip says so three ways: its border and fill in its colour, its text in `fg`, and a check
@@ -60,6 +60,7 @@ export class GbChipSelect extends HTMLElement {
   constructor() {
     super();
     this.addEventListener("click", this.#onClick);
+    upgradeProperties(this, ["values"]);
   }
 
   connectedCallback(): void {

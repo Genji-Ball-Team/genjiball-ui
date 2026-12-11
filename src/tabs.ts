@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { itemStyles, rowStyles } from "./nav.js";
 
@@ -52,6 +52,7 @@ export class GbTabs extends HTMLElement {
     this.#list.setAttribute("role", "tablist");
     this.#list.addEventListener("click", this.#onClick);
     this.#list.addEventListener("keydown", this.#onKeydown);
+    upgradeProperties(this, ["selected"]);
   }
 
   connectedCallback(): void {

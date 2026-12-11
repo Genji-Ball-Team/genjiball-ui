@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 
 // The ghost button's look (brand.md, Buttons) on a link. A hidden end keeps its space.
@@ -48,6 +48,7 @@ export class GbPager extends HTMLElement {
     // The arrows are decoration: the links are named by their words.
     this.#prev.innerHTML = `<span aria-hidden="true">←</span>Previous`;
     this.#next.innerHTML = `Next<span aria-hidden="true">→</span>`;
+    upgradeProperties(this, ["page", "pages"]);
   }
 
   connectedCallback(): void {

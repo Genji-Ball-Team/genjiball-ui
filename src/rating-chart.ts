@@ -12,7 +12,7 @@ import {
   tierLine,
 } from "./chart-parts.js";
 import { type Spot, chartScale, evenIndexes, ordinal, tickCount } from "./chart-scale.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 export type { TierLine } from "./chart-parts.js";
 
@@ -102,6 +102,7 @@ export class GbRatingChart extends HTMLElement {
     this.#said.setAttribute("aria-live", "polite");
     this.#root.append(style, this.#svg, this.#tip, this.#said);
     this.#listen(this.#svg);
+    upgradeProperties(this, ["points", "tiers"]);
   }
 
   connectedCallback(): void {

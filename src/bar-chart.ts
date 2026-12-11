@@ -1,5 +1,5 @@
 import { format, span, tipStyles } from "./chart-parts.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 /** One bar: a value, and what to say about it. */
 export interface Bar {
@@ -87,6 +87,7 @@ export class GbBarChart extends HTMLElement {
       if (index >= 0) this.#show(index);
     });
     this.#list.addEventListener("focusout", () => this.#hide());
+    upgradeProperties(this, ["bars"]);
   }
 
   connectedCallback(): void {

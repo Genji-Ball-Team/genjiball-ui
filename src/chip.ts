@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 export type Tier =
   "rookie" | "apprentice" | "master" | "grandmaster" | "ascendant" | "champion" | "sovereign";
@@ -69,6 +69,7 @@ export class GbChip extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = styles;
     this.#root.append(style, document.createElement("slot"));
+    upgradeProperties(this, ["tier", "titleChip"]);
   }
 
   get tier(): Tier | undefined {

@@ -16,7 +16,7 @@ import {
 } from "./chart-parts.js";
 import { type Spot, chartScale, stepCorners } from "./chart-scale.js";
 import { type Stop, compareStops, placeOf, timeOf } from "./compare-stops.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 /** One match on a player's line: their rating after it. */
 export interface ComparePoint {
@@ -126,6 +126,7 @@ export class GbCompareChart extends HTMLElement {
     this.#said.setAttribute("aria-live", "polite");
     this.#root.append(style, this.#key, this.#svg, this.#tip, this.#said);
     this.#listen(this.#svg);
+    upgradeProperties(this, ["series", "tiers"]);
   }
 
   connectedCallback(): void {

@@ -1,5 +1,5 @@
 import "./chip.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { iconSvg } from "./icons.js";
 import { follow, lower, raise } from "./overlay.js";
@@ -126,6 +126,7 @@ export class GbSearch extends HTMLElement {
       else this.#sync();
     });
     this.addEventListener("focusout", this.#onFocusOut);
+    upgradeProperties(this, ["label", "value", "loading", "error", "results"]);
   }
 
   connectedCallback(): void {
