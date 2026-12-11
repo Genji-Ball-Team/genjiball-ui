@@ -19,7 +19,7 @@
     "build": "node -e \"require('node:fs').rmSync('dist',{recursive:true,force:true})\" && tsc -p tsconfig.build.json && node scripts/build-assets.js",
     "format": "prettier --write .",
     "typecheck": "tsc",
-    "lint": "prettier --check . && eslint . && gb-size",
+    "lint": "prettier --check . && oxlint && gb-size",
     "test": "vitest run",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build && npm run gallery",
     "gallery": "node scripts/build-gallery.js",
@@ -42,11 +42,12 @@
   },
   "prettier": "@genji-ball-team/style/prettier",
   "devDependencies": {
-    "@genji-ball-team/style": "^1.0.0",
-    "eslint": "^10.13.0",
+    "@genji-ball-team/style": "^2.0.0",
     "happy-dom": "^21.0.4",
+    "oxlint": "^1.97.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "prettier": "^3.9.10",
-    "typescript": "~6.0.3",
+    "typescript": "^7.0.2",
     "vitest": "^5.0.5"
   }
 }

@@ -6,7 +6,7 @@ The Genji Ball UI library: design tokens, CSS, icons and framework-free web comp
 
 ```sh
 npm ci          # also installs the pre-commit hook
-npm run check   # typecheck, Prettier, ESLint, size check, Vitest, build
+npm run check   # typecheck (TypeScript 7), Prettier, Oxlint, size check, Vitest, build, gallery
 npm run format  # Prettier --write
 npm run build   # dist/: ESM and .d.ts, what npm gets
 npm run gallery # gallery-dist/: the gallery site, from dist/ and gallery/pages/
