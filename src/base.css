@@ -153,3 +153,60 @@ output,
     scroll-behavior: auto !important;
   }
 }
+
+/* Components before their scripts load. A page paints at least one frame before its module runs,
+   and a custom element is an empty inline box until then. These keep each one's size and hide what
+   isn't ready (never one marked `hidden`), so nothing opens, flashes or jumps when the script
+   arrives. The nav and the segmented switch get their full styles, added at the end by the build. */
+gb-skeleton:not(:defined, [hidden]) {
+  display: block;
+  block-size: 9px;
+  visibility: hidden;
+}
+gb-skeleton[block]:not(:defined, [hidden]) {
+  block-size: auto;
+  min-block-size: 30px;
+}
+:is(gb-popover, gb-menu):not(:defined, [hidden]) {
+  display: inline-block;
+  vertical-align: middle;
+}
+:is(gb-popover, gb-menu):not(:defined, [hidden]) > :last-child:not(:first-child) {
+  display: none;
+}
+gb-button:not(:defined, [hidden]) {
+  display: inline-grid;
+  place-items: center;
+  block-size: 36px;
+  padding: 0 14px;
+  vertical-align: middle;
+  font-size: var(--compact-size);
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+  visibility: hidden;
+}
+/* The search's empty box, painted, so the field is there from the first frame. */
+gb-search:not(:defined, [hidden]) {
+  display: block;
+  block-size: 36px;
+  box-sizing: border-box;
+  border: 1px solid var(--control-border);
+  border-radius: var(--r);
+  background: var(--raised);
+}
+/* With its label shown: the label's line and the gap above the box, kept empty. */
+gb-search:not(:defined, [hidden]):not([hide-label]) {
+  block-size: calc(36px + 5px + var(--small-size) * 1.5);
+  border: 0;
+  background: none;
+}
+@media (pointer: coarse) {
+  gb-button:not(:defined, [hidden]),
+  gb-search:not(:defined, [hidden])[hide-label] {
+    block-size: 40px;
+  }
+  gb-search:not(:defined, [hidden]):not([hide-label]) {
+    block-size: calc(40px + 5px + var(--small-size) * 1.5);
+  }
+}
