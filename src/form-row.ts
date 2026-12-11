@@ -1,5 +1,5 @@
 import { ordinal } from "./chart-scale.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 
 const styles = `gb-form-row { display: block; }
@@ -51,6 +51,11 @@ export class GbFormRow extends HTMLElement {
   static readonly observedAttributes = ["label", "empty"];
 
   #results: FormResult[] = [];
+
+  constructor() {
+    super();
+    upgradeProperties(this, ["results"]);
+  }
 
   connectedCallback(): void {
     adoptStyles(this.getRootNode());

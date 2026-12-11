@@ -1,5 +1,5 @@
 import "./button.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { fadeKeyframes } from "./overlay.js";
 import { tokens } from "./tokens.js";
 
@@ -93,14 +93,17 @@ export class GbDialog extends HTMLElement {
       if (event.target === this.#dialog && this.#downOnBackdrop) this.close("cancel");
     });
     this.addEventListener("click", this.#onActionClick);
+    upgradeProperties(this, ["label"]);
   }
 
   connectedCallback(): void {
     this.#heading.textContent = this.label;
   }
 
+  // Taken off the page while open, it closes as `cancel` and fires `close`, so whoever waits on it
+  // (confirmDialog's promise) gets an answer.
   disconnectedCallback(): void {
-    if (this.#dialog.open) this.#dialog.close();
+    this.close("cancel");
   }
 
   attributeChangedCallback(): void {

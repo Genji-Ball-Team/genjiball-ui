@@ -40,7 +40,7 @@ import { iconSvg } from "@genji-ball-team/ui/icons.js"; // the same icons as <sv
 <button><gb-icon name="records" label="Records"></gb-icon></button>
 ```
 
-The set: `player`, `matches`, `records`, `deflects`, `live`, `leaderboard`, `search`, `close`, `back`, `next`, `share`, `enlarge`, `external`, `copy`, `tourney`. They're drawn in `currentColor`, so they take the text colour. `<gb-icon>` is 1.25em by default; set `inline-size` and `block-size` to change that. Leave `label` off when text next to the icon already says the same (the icon is then hidden from screen readers), and always give one to an icon-only button. The SVG files are in the package too, as `dist/icons/<name>.svg`.
+The set: `player`, `matches`, `records`, `deflects`, `live`, `leaderboard`, `search`, `close`, `back`, `next`, `share`, `enlarge`, `external`, `copy`, `tourney`. They're drawn in `currentColor`, so they take the text colour. `<gb-icon>` is 1.25em by default; set `inline-size` and `block-size` to change that. Leave `label` off when text next to the icon already says the same (the icon is then hidden from screen readers), and always give one to an icon-only button. The SVG files are in the package too, as `@genji-ball-team/ui/icons/<name>.svg`.
 
 ### Buttons
 
@@ -138,6 +138,22 @@ Kyoryu <gb-chip title-chip="god">God</gb-chip> <gb-chip tier="sovereign">Soverei
 - Neither: a grey chip, for a region. Regions have no colours.
 
 The text is the chip's content, so it shows before the script loads; it's drawn uppercase.
+
+`<gb-chip-select>` is a row of chips to pick any number of, such as the tiers in a filter:
+
+```ts
+import "@genji-ball-team/ui/chip-select.js"; // registers <gb-chip-select>
+```
+
+```html
+<gb-chip-select label="Tier" value="master,grandmaster">
+  <button value="grandmaster" tier="grandmaster">Grandmaster</button>
+  <button value="master" tier="master">Master</button>
+  <button value="none">No tier</button>
+</gb-chip-select>
+```
+
+Each `<button>` child is a toggle button (`aria-pressed`) in the tab order, in its tier's colour when it has a `tier`, else green. `label` names the group for screen readers. `values` are the picked options' values (their `value` attribute, else their text) in the options' order, and the `value` attribute holds them joined by commas, so **an option's value can't contain a comma**. Picking or unpicking one fires `change` (not when the app sets them); a disabled option can't be toggled. No shadow root; the styles are added to the page once, like the field's.
 
 ### Toasts
 

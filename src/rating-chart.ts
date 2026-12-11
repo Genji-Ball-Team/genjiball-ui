@@ -6,13 +6,14 @@ import {
   chartStyles,
   draw,
   format,
+  goTo,
   gridLines,
   plotPad as pad,
   span,
   tierLine,
 } from "./chart-parts.js";
 import { type Spot, chartScale, evenIndexes, ordinal, tickCount } from "./chart-scale.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 export type { TierLine } from "./chart-parts.js";
 
@@ -102,6 +103,7 @@ export class GbRatingChart extends HTMLElement {
     this.#said.setAttribute("aria-live", "polite");
     this.#root.append(style, this.#svg, this.#tip, this.#said);
     this.#listen(this.#svg);
+    upgradeProperties(this, ["points", "tiers"]);
   }
 
   connectedCallback(): void {
@@ -317,7 +319,7 @@ export class GbRatingChart extends HTMLElement {
     const proceed = this.dispatchEvent(
       new CustomEvent("open", { detail, bubbles: true, cancelable: true }),
     );
-    if (proceed && point.href) location.assign(point.href);
+    if (proceed && point.href) goTo(point.href);
   }
 
   #show(index: number, announce = false): void {

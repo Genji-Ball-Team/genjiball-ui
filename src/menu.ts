@@ -122,7 +122,10 @@ export class GbMenu extends AnchoredOverlay {
   protected override panelKeydown(event: KeyboardEvent): boolean {
     if (event.altKey || event.ctrlKey || event.metaKey) return false;
     const usable = this.#usable();
-    const active = document.activeElement;
+    // The focused item as seen from the menu's own root: a shadow root's host would be all the
+    // document says.
+    const root: Node & Partial<DocumentOrShadowRoot> = this.getRootNode();
+    const active = root.activeElement ?? null;
     const current = usable.findIndex((item) => item === active);
     if (event.key === "Tab") {
       this.hide(false);

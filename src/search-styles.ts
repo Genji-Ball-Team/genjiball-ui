@@ -1,4 +1,5 @@
 import { fadeKeyframes, surfaceStyles } from "./overlay.js";
+import { srOnly } from "./visually-hidden.js";
 
 // No shadow root, like the field: the input stays a native element in the page, so it submits with
 // its form and autofills. The list is an overlay in the top layer where the browser has one.
@@ -6,7 +7,7 @@ export const styles = `gb-search { position: relative; display: grid; grid-templ
 gb-search[hidden] { display: none; }
 .gb-search-label { font-size: var(--small-size); font-weight: 600; color: var(--soft); }
 gb-search[hide-label] > .gb-search-label {
-  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  ${srOnly}
 }
 .gb-search-box { position: relative; display: grid; }
 .gb-search-box > svg {
@@ -55,7 +56,7 @@ gb-search:focus-within .gb-search-box > kbd, gb-search[data-filled] .gb-search-b
 .gb-search-note { margin: 0; padding: 8px 10px; color: var(--muted); font-size: var(--compact-size); }
 .gb-search-note:empty { display: none; }
 .gb-search-note[data-error] { color: var(--down); }
-.gb-search-live { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gb-search-live { ${srOnly} }
 ${fadeKeyframes}
 @media (pointer: coarse) {
   .gb-search-box > input { block-size: 40px; }

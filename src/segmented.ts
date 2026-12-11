@@ -1,5 +1,6 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { optionValue } from "./option-value.js";
 import { itemStyles } from "./nav.js";
 
 const styles = `gb-segmented {
@@ -47,11 +48,14 @@ export class GbSegmented extends HTMLElement {
 
   // Options can arrive after the element is defined (while the page is parsed) or be added later.
   #observer: MutationObserver | undefined;
+  // The aria-label this element set from `label`, so it never removes one the page gave it.
+  #ariaLabel: string | null = null;
 
   constructor() {
     super();
     this.addEventListener("click", this.#onClick);
     this.addEventListener("keydown", this.#onKeydown);
+    upgradeProperties(this, ["value"]);
   }
 
   connectedCallback(): void {
@@ -75,7 +79,7 @@ export class GbSegmented extends HTMLElement {
   /** The chosen button's value; empty for links, which the page marks itself. */
   get value(): string {
     const chosen = this.#chosen();
-    return chosen ? valueOf(chosen) : "";
+    return chosen ? optionValue(chosen) : "";
   }
 
   set value(value: string) {
@@ -96,13 +100,18 @@ export class GbSegmented extends HTMLElement {
   #chosen(): HTMLButtonElement | undefined {
     const enabled = this.#buttons.filter((button) => !button.disabled);
     const wanted = this.getAttribute("value");
-    return enabled.find((button) => valueOf(button) === wanted) ?? enabled[0];
+    return enabled.find((button) => optionValue(button) === wanted) ?? enabled[0];
   }
 
   #sync(): void {
     const label = this.getAttribute("label");
-    if (label) this.setAttribute("aria-label", label);
-    else this.removeAttribute("aria-label");
+    if (label) {
+      this.setAttribute("aria-label", label);
+      this.#ariaLabel = label;
+    } else if (this.#ariaLabel !== null) {
+      if (this.getAttribute("aria-label") === this.#ariaLabel) this.removeAttribute("aria-label");
+      this.#ariaLabel = null;
+    }
 
     const buttons = this.#buttons;
     this.setAttribute("role", buttons.length ? "radiogroup" : "group");
@@ -121,7 +130,7 @@ export class GbSegmented extends HTMLElement {
   #pick(button: HTMLButtonElement): void {
     if (button.disabled) return;
     button.focus();
-    const value = valueOf(button);
+    const value = optionValue(button);
     if (value === this.value) return;
     this.value = value;
     this.dispatchEvent(new Event("change", { bubbles: true }));
@@ -146,10 +155,6 @@ export class GbSegmented extends HTMLElement {
     const next = enabled[(current + (forward ? 1 : -1) + enabled.length) % enabled.length];
     if (next) this.#pick(next);
   };
-}
-
-function valueOf(button: HTMLButtonElement): string {
-  return button.getAttribute("value") ?? button.textContent.trim();
 }
 
 defineElement("gb-segmented", GbSegmented);

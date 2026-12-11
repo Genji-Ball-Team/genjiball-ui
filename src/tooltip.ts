@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { follow, lower, raise, surfaceStyles } from "./overlay.js";
 
@@ -56,6 +56,7 @@ export class GbTooltip extends HTMLElement {
     this.addEventListener("pointerdown", () => this.hide());
     this.addEventListener("focusin", this.#onFocusIn);
     this.addEventListener("focusout", () => this.hide());
+    upgradeProperties(this, ["text"]);
   }
 
   connectedCallback(): void {
@@ -121,10 +122,19 @@ export class GbTooltip extends HTMLElement {
     const name = (trigger.getAttribute("aria-label") ?? trigger.textContent).trim();
     const describe = this.text && this.text !== name;
     if (trigger.shadowRoot) {
+      if (trigger.getAttribute("aria-describedby") === this.#tip.id)
+        trigger.removeAttribute("aria-describedby");
       if (describe) trigger.setAttribute("aria-description", this.text);
       else trigger.removeAttribute("aria-description");
     } else if (describe) trigger.setAttribute("aria-describedby", this.#tip.id);
     else trigger.removeAttribute("aria-describedby");
+    // A <gb-> control whose script hasn't run yet has no shadow root so far: decide again once it has.
+    const tag = trigger.localName;
+    if (!trigger.shadowRoot && tag.startsWith("gb-") && !customElements.get(tag)) {
+      void customElements.whenDefined(tag).then(() => {
+        this.#sync();
+      });
+    }
   }
 
   readonly #onPointerEnter = (event: PointerEvent): void => {

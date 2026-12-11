@@ -1,5 +1,6 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { motionAllowed } from "./motion.js";
+import { srOnly } from "./visually-hidden.js";
 
 // Never colour alone (brand.md, Colour): the arrow says which way, the colour only repeats it.
 const styles = `:host {
@@ -13,7 +14,7 @@ const styles = `:host {
 .in { animation: delta-in var(--delta-duration) var(--delta-delay) ease-out both; }
 @keyframes delta-in { from { opacity: 0; transform: translateY(4px); } }
 @media (prefers-reduced-motion: reduce) { .in { animation: none; } }
-.gb-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }`;
+.gb-sr { ${srOnly} }`;
 
 const format = new Intl.NumberFormat("en");
 
@@ -44,6 +45,7 @@ export class GbDelta extends HTMLElement {
     this.#shown.setAttribute("part", "value");
     this.#spoken.className = "gb-sr";
     this.#root.append(style, this.#shown, this.#spoken);
+    upgradeProperties(this, ["value"]);
   }
 
   connectedCallback(): void {

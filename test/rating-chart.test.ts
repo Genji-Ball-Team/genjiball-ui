@@ -1,4 +1,4 @@
-import { afterEach, expect, test } from "vitest";
+import { afterEach, expect, test, vi } from "vitest";
 import { type GbRatingChart, type OpenDetail, type RatingPoint } from "../src/rating-chart.js";
 import "../src/rating-chart.js";
 
@@ -226,4 +226,23 @@ test("without axis labels there is no axis and no room kept for one; one point h
   const one = sized(600, [{ rating: 1830, axis: "Oct 1" }]);
   expect(ticksOf(one).map(({ text }) => text)).toEqual(["Oct 1"]);
   expect(svgOf(one)?.querySelector(".cursor line")?.getAttribute("y2")).toBe("214");
+});
+
+test("opening a point goes to a web link, never to a javascript: one", () => {
+  const go = vi.spyOn(window.location, "assign").mockImplementation(() => {});
+  try {
+    const chart = make([
+      { rating: 1830, label: "Match #1", href: "/match?id=1" },
+      { rating: 1854, label: "Match #2", href: "javascript:alert(1)" },
+      { rating: 1843, label: "Match #3", href: " JaVa\tScRiPt:alert(1)" },
+      { rating: 1891, label: "Match #4", href: "https://genjiball.us/match?id=4" },
+    ]);
+    for (const index of [0, 1, 2, 3]) chart.open(index);
+    expect(go.mock.calls.map(([url]) => String(url))).toEqual([
+      new URL("/match?id=1", location.href).href,
+      "https://genjiball.us/match?id=4",
+    ]);
+  } finally {
+    go.mockRestore();
+  }
 });
