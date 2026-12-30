@@ -40,6 +40,43 @@
 </section>
 
 <section class="g-section">
+  <h2>A new record</h2>
+  <div class="g-row" style="align-items: center">
+    <gb-panel id="record" style="inline-size: 18rem">
+      <span class="gb-label">Most kills in a match</span>
+      <div class="gb-display" style="color: var(--gold)">
+        <gb-count id="kills" value="68"></gb-count>
+      </div>
+    </gb-panel>
+    <gb-button variant="ghost" id="beat">Beat it</gb-button>
+  </div>
+</section>
+
+<section class="g-section">
+  <h2>A row that moved</h2>
+  <div class="g-stack g-narrow">
+    <div id="ladder" class="g-stack" style="gap: 6px"></div>
+    <span class="g-row">
+      <gb-button variant="ghost" id="up">Up four</gb-button>
+      <gb-button variant="ghost" id="down">Down two</gb-button>
+    </span>
+  </div>
+</section>
+
+<section class="g-section">
+  <h2>Live rows</h2>
+  <div class="g-stack g-narrow">
+    <div id="lobbies" class="g-stack" style="gap: 6px"></div>
+    <span class="g-row">
+      <gb-button variant="ghost" id="opens">A lobby opens</gb-button>
+      <gb-button variant="ghost" id="closes">One closes</gb-button>
+      <gb-button variant="ghost" id="joins">Someone joins</gb-button>
+      <gb-button variant="ghost" id="leaves">Someone leaves</gb-button>
+    </span>
+  </div>
+</section>
+
+<section class="g-section">
   <h2>Content arriving</h2>
   <div class="g-stack g-narrow">
     <div id="rows" class="g-stack" style="gap: 6px"></div>
@@ -56,6 +93,19 @@
     padding: 4px 0;
   }
 
+  .g-mine-true {
+    background: var(--raised);
+  }
+
+  .g-lobby {
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .g-lobby b {
+    display: inline-block;
+  }
+
   .g-motion-line {
     display: flex;
     align-items: baseline;
@@ -64,7 +114,8 @@
 </style>
 
 <script type="module">
-  import { enter } from "./ui/motion.js";
+  import { enter, moveRow, rearrange, rollOver } from "./ui/motion.js";
+  import { slashAcross } from "./ui/slash.js";
   const $ = (id) => document.getElementById(id);
   const change = (by) => {
     $("rating").value += by;
@@ -84,4 +135,45 @@
   load();
   $("load").addEventListener("click", load);
   $("play").addEventListener("click", () => $("slash").play());
+
+  $("beat").addEventListener("click", () => {
+    $("kills").value += 3;
+    slashAcross($("record"), { gold: true });
+  });
+
+  const names = ["Ipseity", "Fealthy", "Abn7edr", "Iyonsis", "eebot", "Azna", "Noir"];
+  const move = (by) => {
+    const at = names.indexOf("Noir");
+    const to = Math.max(0, Math.min(names.length - 1, at - by));
+    names.splice(to, 0, ...names.splice(at, 1));
+    ladder();
+    moveRow([...$("ladder").children], at, to)?.();
+  };
+  const ladder = () => {
+    $("ladder").innerHTML = names
+      .map((name, i) => `<div class="g-box g-mine-${name === "Noir"}">${i + 1}. ${name}</div>`)
+      .join("");
+  };
+  ladder();
+  $("up").addEventListener("click", () => move(4));
+  $("down").addEventListener("click", () => move(-2));
+
+  let opened = 0;
+  const lobby = () => {
+    const row = document.createElement("div");
+    row.className = "g-box g-lobby";
+    row.innerHTML = `<span>Lobby ${++opened}</span><b>4</b>`;
+    return row;
+  };
+  $("lobbies").append(lobby(), lobby());
+  const players = (by) => {
+    const figure = $("lobbies").querySelector("b");
+    if (!figure) return;
+    figure.textContent = Number(figure.textContent) + by;
+    rollOver(figure, by > 0);
+  };
+  $("opens").addEventListener("click", () => rearrange($("lobbies"), () => $("lobbies").prepend(lobby())));
+  $("closes").addEventListener("click", () => rearrange($("lobbies"), () => $("lobbies").firstElementChild?.remove()));
+  $("joins").addEventListener("click", () => players(1));
+  $("leaves").addEventListener("click", () => players(-1));
 </script>

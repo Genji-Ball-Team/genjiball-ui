@@ -90,6 +90,12 @@
     "modules": ["rank-up", "button", "segmented"]
   },
   {
+    "group": "Feedback",
+    "slug": "champion",
+    "title": "Tournament win",
+    "modules": ["champion", "button"]
+  },
+  {
     "group": "Overlays",
     "slug": "tooltips",
     "title": "Tooltips",
