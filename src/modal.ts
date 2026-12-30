@@ -2,69 +2,103 @@
 // don't hear it. So while a dialog is open the page's toasts live in it, and the page doesn't scroll.
 
 const regionTag = "gb-toast-region";
+const dialogTag = "gb-dialog";
 
-/** Where a toast region goes back to. */
-interface Home {
+/** The page's toast region while a dialog has it, and where it goes back to. */
+interface Lent {
   readonly region: Element;
   readonly parent: Node;
   readonly before: Node | null;
 }
 
+/** The open dialogs, the one on top last. They can close in any order. */
 const open: HTMLElement[] = [];
-const borrowed = new Map<HTMLElement, Home>();
+let lent: Lent | undefined;
 let unlock: (() => void) | undefined;
 
 /** Call when `dialog` has opened: it takes in the page's toasts, and the page behind it stays put. */
 export function enterModal(dialog: HTMLElement): void {
+  if (open.includes(dialog)) return;
   open.push(dialog);
   unlock ??= lockScroll();
-  const region = document.querySelector(regionTag);
-  if (region && !dialog.querySelector(regionTag)) lend(region, dialog);
+  placeRegion();
 }
 
 /** Call when `dialog` has closed, before anyone hears about it: its toasts go back where they were. */
 export function leaveModal(dialog: HTMLElement): void {
-  const at = open.lastIndexOf(dialog);
-  if (at >= 0) open.splice(at, 1);
-  const home = borrowed.get(dialog);
-  borrowed.delete(dialog);
-  if (home?.parent.isConnected) {
-    const before = home.before?.parentNode === home.parent ? home.before : null;
-    home.parent.insertBefore(home.region, before);
-  } else if (home) document.body.append(home.region);
-  if (open.length === 0) {
-    unlock?.();
-    unlock = undefined;
-  }
+  const at = open.indexOf(dialog);
+  if (at < 0) return;
+  open.splice(at, 1);
+  placeRegion();
+  if (open.length > 0) return;
+  unlock?.();
+  unlock = undefined;
 }
 
 /** The region new toasts go in: the open dialog's, else the page's. Made when there's none. */
 export function toastRegion(): Element {
   const dialog = open.at(-1);
-  const found = (dialog ?? document).querySelector(regionTag);
-  if (found) return found;
-  const region = document.createElement(regionTag);
-  document.body.append(region);
-  if (dialog) lend(region, dialog);
+  const own = dialog && ownRegion(dialog);
+  if (own) return own;
+  const region = pageRegion() ?? document.body.appendChild(document.createElement(regionTag));
+  placeRegion();
   return region;
 }
 
-function lend(region: Element, dialog: HTMLElement): void {
-  const parent = region.parentNode;
-  if (!parent) return;
-  borrowed.set(dialog, { region, parent, before: region.nextSibling });
+/** The page's region: not one a dialog has for itself, which doesn't show while that's closed. */
+function pageRegion(): Element | undefined {
+  if (lent) return lent.region;
+  return [...document.querySelectorAll(regionTag)].find((region) => !region.closest(dialogTag));
+}
+
+/** The region an app put in `dialog` itself. */
+function ownRegion(dialog: HTMLElement): Element | undefined {
+  return [...dialog.querySelectorAll(regionTag)].find(
+    (region) => region !== lent?.region && region.closest(dialogTag) === dialog,
+  );
+}
+
+/** Puts the page's region in the dialog on top, or back in its own place when that needs none. */
+function placeRegion(): void {
+  // Taken off the page by the app meanwhile: it stays off.
+  if (lent && !lent.region.parentNode) lent = undefined;
+  const dialog = open.at(-1);
+  if (!dialog || ownRegion(dialog)) {
+    giveBack();
+    return;
+  }
+  const region = pageRegion();
+  const parent = region?.parentNode;
+  if (!region || !parent || parent === dialog) return;
+  lent ??= { region, parent, before: region.nextSibling };
   dialog.append(region);
+}
+
+function giveBack(): void {
+  if (!lent) return;
+  const { region, parent, before } = lent;
+  lent = undefined;
+  if (!parent.isConnected) document.body.append(region);
+  else parent.insertBefore(region, before?.parentNode === parent ? before : null);
 }
 
 /** Keeps the page from scrolling, and a scrollbar's room from closing up. Returns what undoes it. */
 function lockScroll(): () => void {
   const root = document.documentElement;
-  const { overflow, scrollbarGutter } = root.style;
+  // Each way on its own: a page that only set `overflow-x` has no `overflow` to read back.
+  const before = ["overflow-x", "overflow-y", "scrollbar-gutter"].map((name) => ({
+    name,
+    value: root.style.getPropertyValue(name),
+    priority: root.style.getPropertyPriority(name),
+  }));
   if (root.clientWidth > 0 && window.innerWidth > root.clientWidth)
-    root.style.scrollbarGutter = "stable";
-  root.style.overflow = "hidden";
+    root.style.setProperty("scrollbar-gutter", "stable");
+  root.style.setProperty("overflow-x", "hidden");
+  root.style.setProperty("overflow-y", "hidden");
   return () => {
-    root.style.overflow = overflow;
-    root.style.scrollbarGutter = scrollbarGutter;
+    for (const { name, value, priority } of before) {
+      if (value) root.style.setProperty(name, value, priority);
+      else root.style.removeProperty(name);
+    }
   };
 }

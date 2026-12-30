@@ -181,9 +181,57 @@ test("the page behind doesn't scroll until the last dialog is closed", () => {
   const [first, second] = [make(), make()];
   first.show();
   second.show();
-  expect(root.style.overflow).toBe("hidden");
+  expect(root.style.overflowY).toBe("hidden");
   second.close();
-  expect(root.style.overflow).toBe("hidden");
+  expect(root.style.overflowY).toBe("hidden");
   first.close();
-  expect(root.style.overflow).toBe("");
+  expect(root.style.overflowY).toBe("");
+});
+
+test("dialogs closed out of order keep the page's toasts on top, then give them back", () => {
+  const region = document.createElement("gb-toast-region");
+  const main = document.body.appendChild(document.createElement("main"));
+  main.append(region);
+  const [first, second] = [make(), make()];
+  first.show();
+  second.show();
+  first.close();
+  expect(region.parentElement).toBe(second);
+  second.close();
+  expect(region.parentElement).toBe(main);
+});
+
+test("a dialog's own toast region is only used while it's open", () => {
+  const element = make();
+  const own = element.appendChild(document.createElement("gb-toast-region"));
+  element.show();
+  expect(toast("Copied").parentElement).toBe(own);
+  element.close();
+  expect(toast("Match uploaded").closest("gb-dialog")).toBeNull();
+});
+
+test("closed by a focus listener while it opens, it leaves the page as it was", () => {
+  const element = make();
+  const native = element.shadowRoot?.querySelector("dialog") as HTMLDialogElement;
+  const showModal = native.showModal.bind(native);
+  native.showModal = () => {
+    showModal();
+    element.close();
+  };
+  element.show();
+  expect(element.open).toBe(false);
+  expect(document.documentElement.style.overflowY).toBe("");
+  expect(toast("Match uploaded").closest("gb-dialog")).toBeNull();
+});
+
+test("the page's own overflow comes back", () => {
+  const { style } = document.documentElement;
+  style.setProperty("overflow-x", "clip", "important");
+  const element = make();
+  element.show();
+  element.close();
+  expect(style.getPropertyValue("overflow-x")).toBe("clip");
+  expect(style.getPropertyPriority("overflow-x")).toBe("important");
+  expect(style.getPropertyValue("overflow-y")).toBe("");
+  style.removeProperty("overflow-x");
 });

@@ -133,6 +133,8 @@ export class GbDialog extends HTMLElement {
     this.returnValue = "";
     this.#returnFocus = deepActive();
     this.#dialog.showModal();
+    // It moves focus, and whoever hears that may have closed it already.
+    if (!this.#dialog.open) return;
     enterModal(this);
     const first =
       this.querySelector<HTMLElement>("[autofocus]") ??

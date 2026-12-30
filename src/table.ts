@@ -73,6 +73,8 @@ gb-table .gb-table-num { text-align: end; }
 const adoptStyles = lightStyles(styles);
 /** The part of the box the columns held in place may take. */
 const maxHeld = 0.6;
+/** How far a control's focus ring reaches out of it, in px. */
+const focusRing = 4;
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 // Plain selectors rather than `rows` and `cells`, which not every DOM (happy-dom) implements.
@@ -162,6 +164,17 @@ function rowGroups(rows: readonly HTMLTableRowElement[], grid: Grid): RowGroup[]
     above = new Set(cells);
   }
   return groups;
+}
+
+/**
+ * Gives a cell that spans to the end of the body (`rowspan="0"`) the number of rows that is now, or
+ * it would take in whatever is sorted below it.
+ */
+function endSpans(rows: readonly HTMLTableRowElement[]): void {
+  rows.forEach((row, index) => {
+    for (const cell of cellsOf(row))
+      if (span(cell, "rowspan") === 0) cell.setAttribute("rowspan", String(rows.length - index));
+  });
 }
 
 /** A cell's sort value: `data-value` if it has one, else its text. */
@@ -318,13 +331,15 @@ export class GbTable extends HTMLElement {
 
   /** A control tabbed to comes out from under the columns held in place. */
   readonly #onFocusIn = (event: FocusEvent): void => {
-    const cell = event.target instanceof Element ? event.target.closest("th, td") : null;
+    const control = event.target instanceof Element ? event.target : null;
+    const cell = control?.closest("th, td");
     const held = cell?.parentElement?.querySelector(":scope > .gb-table-pin-end");
-    if (!cell || !held || cell.classList.contains("gb-table-pin")) return;
-    const [box, edge] = [cell.getBoundingClientRect(), held.getBoundingClientRect()];
+    if (!control || !cell || !held || cell.classList.contains("gb-table-pin")) return;
+    // The control with its focus ring, not the whole cell: that can be wider than the room there is.
+    const [box, edge] = [control.getBoundingClientRect(), held.getBoundingClientRect()];
     if (getComputedStyle(this).direction === "rtl")
-      this.scrollLeft += Math.max(0, box.right - edge.left);
-    else this.scrollLeft -= Math.max(0, edge.right - box.left);
+      this.scrollLeft += Math.max(0, box.right + focusRing - edge.left);
+    else this.scrollLeft -= Math.max(0, edge.right - (box.left - focusRing));
   };
 
   /** The `<table>` inside. */
@@ -350,6 +365,7 @@ export class GbTable extends HTMLElement {
     const numeric = grid.headers[column]?.dataset.type === "number";
     const flip = direction === "ascending" ? 1 : -1;
     for (const body of bodiesOf(table)) {
+      endSpans(rowsOf(body));
       const rows = rowGroups(rowsOf(body), grid).map((group) => {
         const text = cellValue(grid.slots.get(group[0])?.[column]);
         return { group, text, number: numeric ? toNumber(text) : Number.NaN };

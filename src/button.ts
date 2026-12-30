@@ -104,7 +104,6 @@ export class GbButton extends HTMLElement {
   readonly #slash = document.createElement("span");
   #flashTimer: ReturnType<typeof setTimeout> | undefined;
   #form: HTMLFormElement | null = null;
-  #fieldsetOff = false;
 
   constructor() {
     super();
@@ -150,13 +149,18 @@ export class GbButton extends HTMLElement {
   }
 
   /** Called by the browser when the button, or a fieldset it's in, is disabled or enabled. */
-  formDisabledCallback(disabled: boolean): void {
-    this.#fieldsetOff = disabled && !this.disabled;
+  formDisabledCallback(): void {
     this.#sync();
   }
 
+  // Asked each time: the browser doesn't say so when its own `disabled` goes but the fieldset's stays.
   get #off(): boolean {
-    return this.disabled || this.#fieldsetOff;
+    return this.disabled || this.matches(":disabled");
+  }
+
+  /** Whether a click does something to the form. */
+  get #acts(): boolean {
+    return ["submit", "reset"].includes(this.getAttribute("type") ?? "");
   }
 
   get variant(): ButtonVariant {
@@ -226,16 +230,18 @@ export class GbButton extends HTMLElement {
     if (this.variant === "primary") playClass(this.#slash, "play");
     // A button in a shadow root doesn't submit or reset the page's form, so that's done here: after
     // everyone has heard the click, unless one of them called it off.
-    const type = this.getAttribute("type");
-    const form = this.closest("form");
-    if (!form || (type !== "submit" && type !== "reset")) return;
+    if (!this.closest("form") || !this.#acts) return;
     let done = false;
-    const act = () => {
-      window.removeEventListener("click", act);
-      if (done) return;
+    const act = (heard?: Event) => {
+      // A listener may click something else meanwhile, and that click gets here first.
+      if (done || (heard && heard !== event)) return;
       done = true;
-      if (event.defaultPrevented) return;
-      if (type === "submit") form.requestSubmit();
+      window.removeEventListener("click", act);
+      // As natively, what counts is what the button is by now: a listener may have removed or
+      // disabled it. One that made it busy only shows that it has started.
+      const form = this.closest("form");
+      if (!form || !this.#acts || this.#off || event.defaultPrevented) return;
+      if (this.getAttribute("type") === "submit") form.requestSubmit();
       else form.reset();
     };
     window.addEventListener("click", act);

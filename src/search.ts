@@ -2,7 +2,16 @@ import "./chip.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { follow, lower, raise } from "./overlay.js";
-import { isTyping, maxResults, noteText, optionRow, refines, searchParts } from "./search-parts.js";
+import {
+  countText,
+  isTyping,
+  maxResults,
+  noteText,
+  optionRow,
+  refines,
+  searchParts,
+  setCombobox,
+} from "./search-parts.js";
 import type { SearchItem, SearchQuery } from "./search-parts.js";
 import { styles } from "./search-styles.js";
 
@@ -80,6 +89,8 @@ export class GbSearch extends HTMLElement {
   #shown = false;
   #request = 0;
   #controller: AbortController | undefined;
+  // Whether `loading` is on for its own query, rather than set by the app.
+  #asking = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #stop: (() => void) | undefined;
 
@@ -115,7 +126,8 @@ export class GbSearch extends HTMLElement {
     document.removeEventListener("keydown", this.#onShortcut);
     document.removeEventListener("reset", this.#onReset);
     // It asks again once it's back and focused.
-    if (this.#cancel()) this.loading = false;
+    this.#cancel();
+    this.#stopLoading();
     this.#wanted = false;
     this.#sync();
   }
@@ -186,6 +198,7 @@ export class GbSearch extends HTMLElement {
     this.#active = -1;
     this.error = "";
     this.loading = false;
+    this.#asking = false;
     this.#renderList();
     this.#sync();
   }
@@ -224,28 +237,18 @@ export class GbSearch extends HTMLElement {
     this.#parts.hint.textContent = this.getAttribute("shortcut") ?? "";
     this.toggleAttribute("data-filled", input.value !== "");
     input.setAttribute("aria-busy", String(this.loading));
-    if (this.#filter) {
-      input.removeAttribute("role");
-      for (const attribute of ["aria-autocomplete", "aria-expanded", "aria-controls"])
-        input.removeAttribute(attribute);
-    } else {
-      input.setAttribute("role", "combobox");
-      input.setAttribute("aria-autocomplete", "list");
-      input.setAttribute("aria-controls", this.#list.id);
-    }
+    setCombobox(input, this.#filter ? undefined : this.#list.id);
     this.#renderList();
     this.#sync();
   }
 
-  /** Builds the rows from the items; the matching part of each name is bold. */
+  /** Builds the rows from the items, the matching part of each name bold. `#sync` marks the active one. */
   #renderList(): void {
     const query = (this.#answered ?? this.#query()).toLowerCase();
     this.#list.replaceChildren(
       ...this.#items.map((item, index) => {
         const row = optionRow(item, query);
         row.id = `${this.#id}-option-${index}`;
-        row.setAttribute("aria-selected", String(index === this.#active));
-        row.toggleAttribute("data-active", index === this.#active);
         return row;
       }),
     );
@@ -288,12 +291,7 @@ export class GbSearch extends HTMLElement {
     if (this.#active >= this.#items.length || !this.#shown) this.#active = -1;
     this.#markActive();
     // The count or the line is what a screen reader hears; the list itself is not live.
-    const count = this.#items.length;
-    this.#parts.live.textContent = !this.#shown
-      ? ""
-      : count > 0
-        ? `${count} ${count === 1 ? "result" : "results"}`
-        : text;
+    this.#parts.live.textContent = this.#shown ? countText(this.#items.length) || text : "";
   }
 
   /** Moves the active item (the input's `aria-activedescendant`) to `index`, or to none. */
@@ -315,20 +313,25 @@ export class GbSearch extends HTMLElement {
     } else this.#input.removeAttribute("aria-activedescendant");
   }
 
-  /** Drops the pending and the running query, so no answer to them gets in. True when one was running. */
-  #cancel(): boolean {
+  /** Drops the pending and the running query, so no answer to them gets in. */
+  #cancel(): void {
     clearTimeout(this.#timer);
     this.#timer = undefined;
-    const running = this.#controller !== undefined;
     this.#controller?.abort();
     this.#controller = undefined;
     this.#request++;
-    return running;
+  }
+
+  /** Ends the loading its own query began, also one cancelled since. An app's own `loading` stays. */
+  #stopLoading(): void {
+    if (this.#asking) this.loading = false;
+    this.#asking = false;
   }
 
   /** The text is about something else now: the suggestions and any query for it go. */
   #forget(): void {
-    if (this.#cancel()) this.loading = false;
+    this.#cancel();
+    this.#stopLoading();
     this.#items = [];
     this.#answered = undefined;
     this.#active = -1;
@@ -345,6 +348,7 @@ export class GbSearch extends HTMLElement {
     const current = () => request === this.#request && !controller.signal.aborted;
     this.error = "";
     this.loading = true;
+    this.#asking = true;
     this.dispatchEvent(
       new CustomEvent<SearchQuery>("query", {
         bubbles: true,
@@ -357,7 +361,7 @@ export class GbSearch extends HTMLElement {
             this.#items = items.slice(0, maxResults);
             this.#answered = query;
             this.#active = -1;
-            this.loading = false;
+            this.#stopLoading();
             this.#renderList();
             this.#sync();
           },
@@ -366,7 +370,7 @@ export class GbSearch extends HTMLElement {
             this.#controller = undefined;
             this.#items = [];
             this.#answered = query;
-            this.loading = false;
+            this.#stopLoading();
             this.error = message;
             this.#renderList();
             this.#sync();
@@ -483,9 +487,12 @@ export class GbSearch extends HTMLElement {
   // The browser puts the text back once the event is over, if nobody called it off.
   readonly #onReset = (event: Event): void => {
     if (event.target !== this.#input.form) return;
+    const request = this.#request;
     setTimeout(() => {
       if (event.defaultPrevented) return;
-      this.#forget();
+      // Text and suggestions the app set since then stay.
+      const newer = request !== this.#request && (this.#asking || this.#answered === this.#query());
+      if (!newer) this.#forget();
       this.#render();
     });
   };

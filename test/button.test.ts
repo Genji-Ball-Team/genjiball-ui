@@ -232,13 +232,48 @@ test("still submits when a listener stops the click on its way up", () => {
 
 test("a disabled fieldset disables it", () => {
   const { form, input, onSubmit } = formWithField();
-  const button = make({ type: "submit" }, form);
-  button.formDisabledCallback(true);
+  const button = make({ type: "submit", disabled: "" }, form);
+  const fieldset = document.createElement("fieldset");
+  fieldset.disabled = true;
+  form.append(fieldset);
+  fieldset.append(button);
+  // happy-dom doesn't count the fieldset in `:disabled`, as browsers do.
+  vi.spyOn(button, "matches").mockImplementation(() => button.disabled || fieldset.disabled);
+  // The browser says nothing here: it stays disabled, by the fieldset.
+  button.disabled = false;
   expect(button.shadowRoot?.querySelector("button")?.disabled).toBe(true);
   button.click();
   pressEnter(input);
   expect(onSubmit).not.toHaveBeenCalled();
-  button.formDisabledCallback(false);
+  fieldset.disabled = false;
+  button.formDisabledCallback();
   button.click();
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("another click made while it's pressed doesn't send the form early", () => {
+  const { form, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  const other = document.body.appendChild(document.createElement("button"));
+  button.addEventListener("click", (event) => {
+    other.click();
+    event.preventDefault();
+  });
+  button.click();
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("a listener that removes or disables it keeps the form; one that makes it busy doesn't", () => {
+  const { form, onSubmit } = formWithField();
+  const press = (listener: (button: GbButton) => void) => {
+    const button = make({ type: "submit" }, form);
+    button.addEventListener("click", () => listener(button));
+    button.click();
+    button.remove();
+  };
+  press((button) => button.remove());
+  press((button) => (button.disabled = true));
+  expect(onSubmit).not.toHaveBeenCalled();
+  press((button) => (button.busy = true));
   expect(onSubmit).toHaveBeenCalledTimes(1);
 });

@@ -141,3 +141,21 @@ export function isTyping(event: KeyboardEvent): boolean {
     origin.closest("input, textarea, select, [contenteditable]") !== null
   );
 }
+
+/** What a screen reader hears when suggestions show; empty when there are none. */
+export function countText(count: number): string {
+  if (count === 0) return "";
+  return `${count} ${count === 1 ? "result" : "results"}`;
+}
+
+/** Makes the input a combobox over the list with id `list`, or a plain search box without one. */
+export function setCombobox(input: HTMLInputElement, list: string | undefined): void {
+  if (list === undefined) {
+    for (const name of ["role", "aria-autocomplete", "aria-expanded", "aria-controls"])
+      input.removeAttribute(name);
+    return;
+  }
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", list);
+}

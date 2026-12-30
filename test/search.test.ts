@@ -435,3 +435,27 @@ test("Tab doesn't stop at each suggestion", () => {
   typeAnswered(element, "ryu");
   expect(rows(element).every((row) => (row as HTMLElement).tabIndex === -1)).toBe(true);
 });
+
+test("given another text after a query was typed over, it isn't stuck searching", () => {
+  const element = make();
+  type(element, "ryu");
+  element.setAttribute("delay", "50");
+  type(element, "ryuj");
+  expect(element.loading).toBe(true);
+  element.value = "ana";
+  expect(element.loading).toBe(false);
+});
+
+test("a form reset leaves text and suggestions set right after it", () => {
+  vi.useFakeTimers();
+  const form = document.body.appendChild(document.createElement("form"));
+  const element = make();
+  form.append(element);
+  typeAnswered(element, "ryu");
+  form.dispatchEvent(new Event("reset", { bubbles: true }));
+  element.value = "ana";
+  element.results = [{ name: "Ana" }];
+  vi.runAllTimers();
+  vi.useRealTimers();
+  expect(rows(element)).toHaveLength(1);
+});
