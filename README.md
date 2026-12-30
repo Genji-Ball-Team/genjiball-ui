@@ -40,7 +40,7 @@ import { iconSvg } from "@genji-ball-team/ui/icons.js"; // the same icons as <sv
 <button><gb-icon name="records" label="Records"></gb-icon></button>
 ```
 
-The set: `player`, `matches`, `records`, `deflects`, `live`, `leaderboard`, `search`, `close`, `back`, `next`, `share`, `enlarge`, `external`, `copy`, `tourney`. They're drawn in `currentColor`, so they take the text colour. `<gb-icon>` is 1.25em by default; set `inline-size` and `block-size` to change that. Leave `label` off when text next to the icon already says the same (the icon is then hidden from screen readers), and always give one to an icon-only button. The SVG files are in the package too, as `dist/icons/<name>.svg`.
+The set: `player`, `matches`, `records`, `deflects`, `live`, `leaderboard`, `search`, `close`, `back`, `next`, `share`, `enlarge`, `external`, `copy`, `tourney`. They're drawn in `currentColor`, so they take the text colour. `<gb-icon>` is 1.25em by default; set `inline-size` and `block-size` to change that. Leave `label` off when text next to the icon already says the same (the icon is then hidden from screen readers), and always give one to an icon-only button. The SVG files are in the package too, as `@genji-ball-team/ui/icons/<name>.svg`.
 
 ### Buttons
 
@@ -138,6 +138,24 @@ Kyoryu <gb-chip title-chip="god">God</gb-chip> <gb-chip tier="sovereign">Soverei
 - Neither: a grey chip, for a region. Regions have no colours.
 
 The text is the chip's content, so it shows before the script loads; it's drawn uppercase.
+
+`<gb-chip-select>` is a row of chips to pick any number of, such as the tiers in a filter:
+
+```ts
+import "@genji-ball-team/ui/chip-select.js"; // registers <gb-chip-select>
+```
+
+```html
+<gb-chip-select label="Tier" value="master,grandmaster">
+  <button value="grandmaster" tier="grandmaster">Grandmaster</button>
+  <button value="master" tier="master">Master</button>
+  <button value="none">No tier</button>
+</gb-chip-select>
+```
+
+Each `<button>` child is a toggle button (`aria-pressed`) in the tab order, in its tier's colour when it has a `tier`, else green. `label` names the group for screen readers. `values` are the picked options' values (their `value` attribute, else their text) in the options' order, and the `value` attribute holds them joined by commas, so **an option's value can't contain a comma**. Picking or unpicking one fires `change` (not when the app sets them); a disabled option can't be toggled. No shadow root; the styles are added to the page once, like the field's.
+
+Anything with `data-tier="champion"` gets that tier's colour as `--tier` from `base.css`, and the class `gb-wash` lays a faint light of it over the element's start: a leaderboard row, a player's header.
 
 ### Toasts
 
@@ -477,10 +495,58 @@ chart.bars = [
 <gb-bar-chart label="Rated rounds a day" height="120"></gb-bar-chart>
 ```
 
-- A bar for each day with a value, oldest first, in `muted`; the hovered or focused one is `fg`. A zero is a 2px stub in `border`. Bars are rounded at the top only.
+- A bar for each day with a value, oldest first, in `soft`; the hovered or focused one is `fg` and the rest dim. A zero is a 2px stub in `border`. Bars are rounded at the top only.
 - The axis is the first and last bar's `axis` (or `label`). The chart's `label` is read with the highest value ("Rated rounds a day, most 24").
 - Hover or focus shows a tooltip with `text` (or the number), `label` and `detail`. Tab stops once on the row; the arrow keys, Home and End step between the bars. Each bar has a screen-reader label with its value.
 - `height` in pixels, 120 without it. With no bars it draws nothing; show a `<gb-empty>` instead.
+
+### Progress
+
+```ts
+import "@genji-ball-team/ui/progress.js"; // registers <gb-progress>
+```
+
+```html
+<gb-progress label="Rating to Champion" min="2100" max="2300" value="2249" tier="ascendant"></gb-progress>
+```
+
+How far something is between two numbers, in a tier's colour (`tier`) or `muted`. `min` is 0 and `max` 1 by default. It fills up when it first comes into view and moves to a new `value` after that. Say the number in text next to it too.
+
+### Tournaments
+
+```ts
+import "@genji-ball-team/ui/bracket.js"; // registers <gb-bracket>
+import { fillBracket, planBracket } from "@genji-ball-team/ui/bracket-plan.js"; // no DOM: for a server too
+
+const bracket = document.querySelector("gb-bracket");
+bracket.sides = [{ id: 1, name: "Kyoryu", seed: 1 }, { id: 2, name: "Ronin", seed: 2 } /* … */];
+bracket.plan = planBracket(12); // double elimination; { format: "single", third: true } for the other
+// A result: set the match's games and winner, and fillBracket moves the sides on.
+bracket.plan = fillBracket(bracket.plan.map((m) => (m.id === 1 ? { ...m, games: [[15, 9]], winner: 0 } : m)));
+```
+
+- `planBracket(entrants)` seeds the sides 1 to `entrants`, gives the byes to the best and says where each winner and loser goes. The matches are plain data, so they can be stored and sent as they are.
+- `fillBracket` decides who plays from the results: a side with a feed in `from` is always its feed's winner or loser, and a result is dropped when who played changes or isn't known. To put a side in by hand, set its place in `from` to `null`.
+- `<gb-bracket show="winners">` draws one part, `predict` lets the viewer pick winners (`pick` event, `picks`), `me="<side id>"` marks the viewer's own rows and starts at their next match, `full` drops the scrolling for a picture. A page that takes that picture needs a window as wide as the bracket.
+- Under 640px wide the bracket shows a round at a time, with a switch to the whole of it; two fingers or a tap zoom that. `full` has none of this.
+- The round names stay at the top of the screen in a tall bracket. When the page has a bar of its own there, set `--gb-bracket-top` to its height.
+- `<gb-match heading="Grand final">` is one match, large (`match`, `sides`, `split`); `final` makes its winner gold.
+- `<gb-score-entry>` is where staff enter a result (`match`, `sides`, `save` event). It only builds the result: the app checks who may send it.
+- `<gb-podium>` (`places`, `compact` for a list of past winners), `<gb-team size="3">` (`team`) and `<gb-countdown to="2027-01-09T19:00:00Z">`.
+
+### Rank-up
+
+```ts
+import { rankUp } from "@genji-ball-team/ui/rank-up.js"; // registers <gb-rank-up>
+
+await rankUp({
+  from: { tier: "ascendant", label: "Ascendant" },
+  to: { tier: "champion", label: "Champion" },
+  rating: { from: 2287, to: 2314 },
+});
+```
+
+The big moment: the old tier's name fills the screen, the blade cuts it in two, the new one lands and the rating counts up. Show it to the player themselves, once, only when their tier went up. Any click, Escape or its button ends it, and it resolves then. Leave `from` out for a first tier.
 
 ### Motion: count-up and the blade slash
 
@@ -504,10 +570,14 @@ count.value = 1842;
 delta.value = 24;
 ```
 
-- `<gb-count>` is a whole number, formatted ("1,842") and tabular. The first value shows straight away; only a change from one number to another counts, over 0.6s with an ease-out. Screen readers get the new value at once. It fires a bubbling `count` event when it starts.
+- `<gb-count>` is a whole number, formatted ("1,842") and tabular. The first value shows straight away; only a change from one number to another counts, over 0.6s with an ease-out. Screen readers get the new value at once. `plain` leaves out the thousands separator ("1842"). It fires a bubbling `count` event when it starts.
 - `<gb-slash>` is brand.md's blade slash: a thin green line cuts across its content once (0.55s) and fades. It plays when a `<gb-count>` inside it starts counting, or on `play()`. It's a block with the 6px radius; wrap the panel or tile that changed.
 - `<gb-delta>` fades in when its value changes from one number to another, just after the count starts.
-- None of it plays on page load or loops. Under reduced motion, or on a page in the background, the new numbers show at once and nothing moves.
+- A primary `<gb-button>` plays the slash across itself when it's pressed.
+- `enter(box)` from `motion.js`: the box's children rise in one after another. Call it once, when a list has loaded.
+- Charts, progress bars and the recent form draw themselves in when they first come into view; the marker of tabs and segmented controls slides to the new choice.
+- To slide the nav's marker from page to page, turn on cross-page view transitions and name it, on one nav a page: `@view-transition { navigation: auto; }` and `.top gb-nav { --gb-marker-name: nav-marker; }`.
+- None of it loops. Under reduced motion, or on a page in the background, the new numbers show at once and nothing moves.
 
 ### Avatars
 

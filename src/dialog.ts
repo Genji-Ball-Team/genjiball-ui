@@ -1,6 +1,5 @@
 import "./button.js";
-import { defineElement } from "./define.js";
-import { fadeKeyframes } from "./overlay.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { tokens } from "./tokens.js";
 
 // Centred, at most 440px wide, on the dimmed page. The heading is the question, one plain line says
@@ -12,9 +11,9 @@ dialog {
   max-block-size: calc(100vh - 32px); margin: auto; padding: 0; border: 0; background: none;
   color: var(--fg); overflow: visible;
 }
-dialog[open] { animation: gb-overlay-in var(--fade-duration) ease-out; }
+dialog[open] { animation: gb-dialog-in var(--enter-duration) var(--move-ease); }
 dialog::backdrop { background: var(--scrim, ${tokens.scrim}); }
-dialog[open]::backdrop { animation: gb-overlay-in var(--fade-duration) ease-out; }
+dialog[open]::backdrop { animation: gb-dim-in var(--enter-duration) ease-out; }
 .box {
   display: flex; flex-direction: column; gap: 8px; max-block-size: calc(100vh - 32px); overflow: auto;
   padding: 20px; border: 1px solid var(--border); border-radius: var(--r); background: var(--raised);
@@ -25,7 +24,8 @@ h2 { margin: 0; font-size: var(--title-size); font-weight: var(--title-weight); 
 .body { color: var(--soft); font-size: var(--body-size); line-height: 1.45; }
 ::slotted(p) { margin: 0; }
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 12px; }
-${fadeKeyframes}
+@keyframes gb-dialog-in { from { opacity: 0; translate: 0 8px; scale: 0.98; } }
+@keyframes gb-dim-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { dialog[open], dialog[open]::backdrop { animation: none; } }`;
 
 /**
@@ -93,14 +93,17 @@ export class GbDialog extends HTMLElement {
       if (event.target === this.#dialog && this.#downOnBackdrop) this.close("cancel");
     });
     this.addEventListener("click", this.#onActionClick);
+    upgradeProperties(this, ["label"]);
   }
 
   connectedCallback(): void {
     this.#heading.textContent = this.label;
   }
 
+  // Taken off the page while open, it closes as `cancel` and fires `close`, so whoever waits on it
+  // (confirmDialog's promise) gets an answer.
   disconnectedCallback(): void {
-    if (this.#dialog.open) this.#dialog.close();
+    this.close("cancel");
   }
 
   attributeChangedCallback(): void {

@@ -345,7 +345,93 @@ code {
   background: var(--raised);
 }
 
+/* Tournaments */
+.g-section:has(.t-post) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.g-podium {
+  max-width: 560px;
+}
+
+.t-hero,
+.t-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+
+.t-hero h2 {
+  text-transform: uppercase;
+}
+
+.t-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  margin-top: 10px;
+  color: var(--soft);
+}
+
+.t-next {
+  display: grid;
+  gap: 8px;
+}
+
+.t-past {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.t-past li {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 24px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.t-past li > div {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.t-past span {
+  color: var(--muted);
+  font-size: var(--small-size);
+}
+
+/* What the bot takes a picture of: the page's own background and some room around it. */
+.t-post {
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 24px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+}
+
+.t-result {
+  width: 560px;
+  box-sizing: border-box;
+}
+
+.t-result p {
+  margin-bottom: 20px;
+  text-align: center;
+}
+
 @media (max-width: 760px) {
+  .t-past li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
   .g-shell {
     grid-template-columns: minmax(0, 1fr);
   }

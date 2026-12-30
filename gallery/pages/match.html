@@ -1,0 +1,26 @@
+<section class="g-section">
+  <h2>Decided</h2>
+  <gb-match id="played" heading="Winners semifinals"></gb-match>
+</section>
+<section class="g-section">
+  <h2>Live, with the predictions</h2>
+  <gb-match id="live" heading="Winners semifinals"></gb-match>
+</section>
+<section class="g-section">
+  <h2>Region final, won</h2>
+  <gb-match id="regions" heading="EU against NA" final></gb-match>
+</section>
+<section class="g-section">
+  <h2>Not played yet</h2>
+  <gb-match id="open" heading="Grand final"></gb-match>
+</section>
+
+<script type="module">
+  import { finished, halfway, players, regionFinal, regionTeams } from "./tourney-example.js";
+
+  const set = (id, values) => Object.assign(document.getElementById(id), values);
+  set("played", { sides: players, match: finished[8] });
+  set("live", { sides: players, match: halfway[9], split: [21, 38] });
+  set("regions", { sides: regionTeams, match: regionFinal, split: [44, 31] });
+  set("open", { sides: players, match: halfway.find((match) => match.part === "final") });
+</script>

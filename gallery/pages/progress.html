@@ -1,0 +1,47 @@
+<section class="g-section">
+  <h2>To the next tier</h2>
+  <div class="g-stack g-narrow">
+    <figure class="g-state">
+      <div style="inline-size: 100%">
+        <gb-progress
+          id="next"
+          label="Rating to Champion"
+          min="2100"
+          max="2300"
+          value="2249"
+          tier="ascendant"
+        ></gb-progress>
+        <p class="g-row" style="gap: 6px; margin-block-start: 8px">
+          <span class="gb-num" id="left">51</span> to <gb-chip tier="champion">Champion</gb-chip>
+        </p>
+      </div>
+      <figcaption>In the tier's colour</figcaption>
+    </figure>
+    <figure class="g-state">
+      <gb-progress label="Rounds played" max="20" value="7" style="inline-size: 100%"></gb-progress>
+      <figcaption>Without a tier</figcaption>
+    </figure>
+    <figure class="g-state">
+      <gb-progress label="Rounds played" max="20" value="0" style="inline-size: 100%"></gb-progress>
+      <figcaption>Empty</figcaption>
+    </figure>
+    <figure class="g-state">
+      <gb-progress
+        label="Rounds played"
+        max="20"
+        value="20"
+        style="inline-size: 100%"
+      ></gb-progress>
+      <figcaption>Full</figcaption>
+    </figure>
+    <gb-button id="move">Win a match</gb-button>
+  </div>
+</section>
+
+<script type="module">
+  const next = document.getElementById("next");
+  document.getElementById("move").addEventListener("click", () => {
+    next.value = next.value >= 2276 ? 2120 : next.value + 24;
+    document.getElementById("left").textContent = next.max - next.value;
+  });
+</script>

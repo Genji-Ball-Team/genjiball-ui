@@ -1,20 +1,10 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
+import { type Tier, tierRules, tiers } from "./tiers.js";
 
-export type Tier =
-  "rookie" | "apprentice" | "master" | "grandmaster" | "ascendant" | "champion" | "sovereign";
+// Exported from here too, where apps first found them.
+export { type Tier, tiers } from "./tiers.js";
 
 export type ChipTitle = "god" | "demigod";
-
-/** The rank tiers, lowest first. Their colours are the `t-` tokens. */
-export const tiers: readonly Tier[] = [
-  "rookie",
-  "apprentice",
-  "master",
-  "grandmaster",
-  "ascendant",
-  "champion",
-  "sovereign",
-];
 
 const titles: readonly ChipTitle[] = ["god", "demigod"];
 
@@ -33,7 +23,7 @@ const styles = `:host {
   text-transform: uppercase; white-space: nowrap;
 }
 :host([hidden]) { display: none; }
-${tiers.map((tier) => `:host([tier="${tier}"]) { --chip: var(--t-${tier}); }`).join("\n")}
+${tierRules((tier) => `:host([tier="${tier}"])`, "--chip")}
 
 ${titled} {
   padding: 0.06rem 0.38rem; font-size: var(--title-chip-size); line-height: 1.4; letter-spacing: 0.14em;
@@ -69,6 +59,7 @@ export class GbChip extends HTMLElement {
     const style = document.createElement("style");
     style.textContent = styles;
     this.#root.append(style, document.createElement("slot"));
+    upgradeProperties(this, ["tier", "titleChip"]);
   }
 
   get tier(): Tier | undefined {

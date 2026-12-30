@@ -1,0 +1,26 @@
+<section class="g-section">
+  <h2>Until it starts</h2>
+  <div class="g-row">
+    <figure class="g-state">
+      <gb-countdown class="gb-display" data-in="187200"></gb-countdown>
+      <figcaption>Days</figcaption>
+    </figure>
+    <figure class="g-state">
+      <gb-countdown class="gb-display" data-in="11530"></gb-countdown>
+      <figcaption>Hours</figcaption>
+    </figure>
+    <figure class="g-state">
+      <gb-countdown class="gb-display" data-in="725"></gb-countdown>
+      <figcaption>The last hour</figcaption>
+    </figure>
+    <figure class="g-state">
+      <gb-countdown class="gb-display" data-in="-1" done="Started"></gb-countdown>
+      <figcaption>Started</figcaption>
+    </figure>
+  </div>
+</section>
+
+<script type="module">
+  for (const clock of document.querySelectorAll("[data-in]"))
+    clock.to = new Date(Date.now() + clock.dataset.in * 1000).toISOString();
+</script>

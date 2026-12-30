@@ -1,6 +1,6 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
-import { follow, lower, raise, surfaceStyles } from "./overlay.js";
+import { fadeKeyframes, follow, lower, raise, surfaceStyles } from "./overlay.js";
 
 /** How long the pointer rests on a control before its tooltip shows. */
 export const showDelayMs = 400;
@@ -16,6 +16,7 @@ gb-tooltip[hidden] { display: none; }
   font-size: var(--small-size); line-height: 1.35; overflow-wrap: anywhere;
 }
 .gb-tooltip-tip[hidden] { display: none; }
+${fadeKeyframes}
 @media (prefers-reduced-motion: reduce) { .gb-tooltip-tip { animation: none; } }`;
 
 const adopt = lightStyles(styles);
@@ -56,6 +57,7 @@ export class GbTooltip extends HTMLElement {
     this.addEventListener("pointerdown", () => this.hide());
     this.addEventListener("focusin", this.#onFocusIn);
     this.addEventListener("focusout", () => this.hide());
+    upgradeProperties(this, ["text"]);
   }
 
   connectedCallback(): void {
@@ -121,10 +123,19 @@ export class GbTooltip extends HTMLElement {
     const name = (trigger.getAttribute("aria-label") ?? trigger.textContent).trim();
     const describe = this.text && this.text !== name;
     if (trigger.shadowRoot) {
+      if (trigger.getAttribute("aria-describedby") === this.#tip.id)
+        trigger.removeAttribute("aria-describedby");
       if (describe) trigger.setAttribute("aria-description", this.text);
       else trigger.removeAttribute("aria-description");
     } else if (describe) trigger.setAttribute("aria-describedby", this.#tip.id);
     else trigger.removeAttribute("aria-describedby");
+    // A <gb-> control whose script hasn't run yet has no shadow root so far: decide again once it has.
+    const tag = trigger.localName;
+    if (!trigger.shadowRoot && tag.startsWith("gb-") && !customElements.get(tag)) {
+      void customElements.whenDefined(tag).then(() => {
+        this.#sync();
+      });
+    }
   }
 
   readonly #onPointerEnter = (event: PointerEvent): void => {

@@ -31,6 +31,12 @@
     "modules": ["chip-select"]
   },
   { "group": "Controls", "slug": "pager", "title": "Pager", "modules": ["pager"] },
+  {
+    "group": "Data",
+    "slug": "progress",
+    "title": "Progress",
+    "modules": ["progress", "chip", "button"]
+  },
   { "group": "Data", "slug": "form-row", "title": "Recent form", "modules": ["form-row"] },
   {
     "group": "Data",
@@ -78,6 +84,12 @@
     "modules": ["count", "slash", "delta", "stat", "panel", "chip", "button"]
   },
   {
+    "group": "Feedback",
+    "slug": "rank-up",
+    "title": "Rank-up",
+    "modules": ["rank-up", "button", "segmented"]
+  },
+  {
     "group": "Overlays",
     "slug": "tooltips",
     "title": "Tooltips",
@@ -90,5 +102,44 @@
     "modules": ["popover", "button", "field"]
   },
   { "group": "Overlays", "slug": "menus", "title": "Menus", "modules": ["menu", "button"] },
-  { "group": "Overlays", "slug": "dialogs", "title": "Dialogs", "modules": ["dialog", "button"] }
+  { "group": "Overlays", "slug": "dialogs", "title": "Dialogs", "modules": ["dialog", "button"] },
+  {
+    "group": "Tournaments",
+    "slug": "bracket",
+    "title": "Bracket",
+    "modules": ["bracket", "button", "segmented"]
+  },
+  { "group": "Tournaments", "slug": "match", "title": "Match", "modules": ["match"] },
+  {
+    "group": "Tournaments",
+    "slug": "score-entry",
+    "title": "Score entry",
+    "modules": ["score-entry"]
+  },
+  {
+    "group": "Tournaments",
+    "slug": "podium",
+    "title": "Podium and winners",
+    "modules": ["podium"]
+  },
+  { "group": "Tournaments", "slug": "team", "title": "Teams", "modules": ["team", "button"] },
+  { "group": "Tournaments", "slug": "countdown", "title": "Countdown", "modules": ["countdown"] },
+  {
+    "group": "Tournaments",
+    "slug": "tournament",
+    "title": "A whole tournament",
+    "modules": [
+      "bracket",
+      "match",
+      "podium",
+      "team",
+      "countdown",
+      "leaderboard",
+      "segmented",
+      "tabs",
+      "button",
+      "panel",
+      "chip"
+    ]
+  }
 ]

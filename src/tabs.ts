@@ -1,5 +1,6 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { slideMarker } from "./motion.js";
 import { itemStyles, rowStyles } from "./nav-styles.js";
 
 const styles = `gb-tabs { display: block; }
@@ -52,6 +53,7 @@ export class GbTabs extends HTMLElement {
     this.#list.setAttribute("role", "tablist");
     this.#list.addEventListener("click", this.#onClick);
     this.#list.addEventListener("keydown", this.#onKeydown);
+    upgradeProperties(this, ["selected"]);
   }
 
   connectedCallback(): void {
@@ -137,8 +139,19 @@ export class GbTabs extends HTMLElement {
     if (!tab || tab.disabled) return;
     tab.focus();
     if (index === this.selected) return;
+    const before = this.tabs[this.selected];
     this.selected = index;
+    slideMarker(before, tab);
     this.dispatchEvent(new Event("change", { bubbles: true }));
+    this.#reveal(tab);
+  }
+
+  /** Scrolls a row too long for its box so the whole tab shows, with room for its focus ring. */
+  #reveal(tab: HTMLElement): void {
+    const row = this.#list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    if (box.right + 8 > row.right) this.#list.scrollLeft += box.right + 8 - row.right;
+    else if (box.left - 8 < row.left) this.#list.scrollLeft += box.left - 8 - row.left;
   }
 
   readonly #onClick = (event: MouseEvent): void => {

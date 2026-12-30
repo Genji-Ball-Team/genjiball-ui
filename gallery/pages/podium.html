@@ -1,0 +1,24 @@
+<section class="g-section">
+  <h2>Players</h2>
+  <gb-podium id="players" class="g-podium"></gb-podium>
+</section>
+<section class="g-section">
+  <h2>Teams</h2>
+  <gb-podium id="teams" class="g-podium"></gb-podium>
+</section>
+<section class="g-section">
+  <h2>One line</h2>
+  <gb-podium id="line" compact></gb-podium>
+</section>
+<section class="g-section">
+  <h2>No results</h2>
+  <gb-podium></gb-podium>
+</section>
+
+<script type="module">
+  import { players, teams } from "./tourney-example.js";
+
+  document.getElementById("players").places = [players[0], players[2], players[1]];
+  document.getElementById("teams").places = [teams[0], teams[5], teams[1]];
+  document.getElementById("line").places = [players[0], players[2], players[1]];
+</script>

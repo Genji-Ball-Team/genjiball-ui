@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 // Flat at rest: a panel is told apart from the page by its background step and a 1px line, never a
 // shadow. A raised panel sits inside another one and needs no line, the step is enough. The label is
@@ -36,6 +36,7 @@ export class GbPanel extends HTMLElement {
     this.#label.className = "label";
     this.#label.setAttribute("part", "label");
     this.#root.append(style, this.#label, document.createElement("slot"));
+    upgradeProperties(this, ["label"]);
   }
 
   connectedCallback(): void {

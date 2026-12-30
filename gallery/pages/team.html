@@ -1,0 +1,17 @@
+<section class="g-section">
+  <h2>Full, with a free spot, and looking for a team</h2>
+  <div class="g-grid">
+    <gb-team id="full" size="3"></gb-team>
+    <gb-team id="open" size="3"><gb-button>Join team</gb-button></gb-team>
+    <gb-team id="new" size="3"></gb-team>
+  </div>
+</section>
+
+<script type="module">
+  import { teams } from "./tourney-example.js";
+
+  const set = (id, team) => (document.getElementById(id).team = team);
+  set("full", { ...teams[0], region: "EU" });
+  set("open", { ...teams[1], seed: undefined, members: teams[1].members.slice(0, 2) });
+  set("new", { ...teams[2], seed: undefined, members: teams[2].members.slice(0, 1) });
+</script>

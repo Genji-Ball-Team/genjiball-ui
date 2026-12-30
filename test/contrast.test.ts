@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { blend, contrastRatio, oklchToRgb } from "../src/color.js";
+import { washedMuted } from "../src/tiers.js";
 import { type TokenName, tokens } from "../src/tokens.js";
 
 // WCAG 2.1 AA: 4.5:1 for normal text, 3:1 for large text and UI outlines.
@@ -32,6 +33,31 @@ describe.each(surfaces)("on %s", (surface) => {
 
   test("control-border edge", () => {
     expect(contrastRatio(rgb("control-border"), rgb(surface))).toBeGreaterThanOrEqual(ui);
+  });
+});
+
+/** `washedMuted` as the browser mixes it: in OKLab, where two colours of one hue go straight over. */
+function washedMutedRgb() {
+  const share = Number(/in oklab, var\(--soft\) (\d+)%, var\(--bg\)/.exec(washedMuted)?.[1]) / 100;
+  const parts = (name: TokenName) => (tokens[name].match(/[\d.]+/g) ?? []).map(Number);
+  const [soft, bg] = [parts("soft"), parts("bg")];
+  expect(soft[2]).toBe(bg[2]);
+  const mix = (at: number) => (soft[at] ?? 0) * share + (bg[at] ?? 0) * (1 - share);
+  return oklchToRgb(`oklch(${mix(0).toFixed(3)}% ${mix(1).toFixed(5)} ${soft[2]})`);
+}
+
+test("a segmented control's chosen option: its text, and told apart from the others by it", () => {
+  expect(contrastRatio(rgb("fg"), rgb("key"))).toBeGreaterThanOrEqual(text);
+  expect(contrastRatio(rgb("fg"), rgb("muted"))).toBeGreaterThanOrEqual(ui);
+});
+
+// The wash is at its strongest where a row's place and a player's name start. 16% is the site's
+// strongest one (its three best rows), and a row can be on any surface. Muted is lighter on it.
+describe.each(surfaces)("a wash on %s", (surface) => {
+  test.each(tiers)("%s: text over it", (tier) => {
+    const washed = blend(rgb(tier), rgb(surface), 0.16);
+    for (const colour of [rgb("fg"), rgb("soft"), washedMutedRgb()])
+      expect(contrastRatio(colour, washed)).toBeGreaterThanOrEqual(text);
   });
 });
 

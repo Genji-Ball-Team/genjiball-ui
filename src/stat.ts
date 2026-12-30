@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 // A raised tile, like the brand sheet's tier tiles: the label on top, then the number, big,
 // condensed and tabular so tiles side by side line up. The number's 1.6rem is the stat's own, between
@@ -39,6 +39,7 @@ export class GbStat extends HTMLElement {
     this.#label.className = "label";
     this.#label.setAttribute("part", "label");
     this.#root.append(style, this.#label, value);
+    upgradeProperties(this, ["label"]);
   }
 
   attributeChangedCallback(): void {

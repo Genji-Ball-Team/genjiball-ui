@@ -1,5 +1,5 @@
-import { format, span, tipStyles } from "./chart-parts.js";
-import { defineElement } from "./define.js";
+import { drawIn, format, moveTip, span, tipStyles } from "./chart-parts.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 /** One bar: a value, and what to say about it. */
 export interface Bar {
@@ -25,10 +25,20 @@ const styles = `:host { display: block; position: relative; contain: inline-size
 }
 .bar {
   /* A few bars stay bar-shaped instead of filling the chart. */
-  flex: 1 1 0; min-inline-size: 1px; max-inline-size: 48px; border-radius: 3px 3px 0 0; background: var(--muted); outline-offset: 2px;
-  transition: background-color var(--fade-duration);
+  flex: 1 1 0; min-inline-size: 1px; max-inline-size: 48px; border-radius: 3px 3px 0 0; outline-offset: 2px;
+  background: linear-gradient(var(--soft), color-mix(in oklab, var(--muted) 45%, transparent)) var(--border);
+  transition: opacity var(--press-duration);
 }
 .bar.zero { background: var(--border); block-size: 2px; border-radius: 0; }
+/* Not \`visibility\`: the tab key still has to find them, and then they show. */
+.bars.wait:not(:focus-within) .bar { opacity: 0; }
+/* They grow from the axis, left to right (\`--at\`: how far along the bar is, 0 to 1). */
+.bars.draw .bar {
+  transform-origin: bottom; animation: grow var(--enter-duration) calc(var(--at, 0) * 0.35s) var(--move-ease) backwards;
+}
+@keyframes grow { from { transform: scaleY(0); } }
+/* Pointing at one dims the rest. */
+.bars:has(.bar:is(:hover, :focus-visible)) .bar:not(:hover, :focus-visible) { opacity: 0.45; }
 .bar:hover, .bar:focus-visible { background: var(--fg); }
 .bar:focus-visible { outline: 2px solid var(--green); }
 .axis {
@@ -36,7 +46,7 @@ const styles = `:host { display: block; position: relative; contain: inline-size
   font-size: var(--label-size); font-variant-numeric: tabular-nums;
 }
 ${tipStyles}
-@media (prefers-reduced-motion: reduce) { .bar { transition: none; } }`;
+@media (prefers-reduced-motion: reduce) { .bar { transition: none; } .bars.draw .bar { animation: none; } }`;
 
 /**
  * `<gb-bar-chart label="Rated rounds a day">`: a bar for each day (or hour, or week) with a value,
@@ -62,6 +72,7 @@ export class GbBarChart extends HTMLElement {
   #bars: readonly Bar[] = [];
   // The bar the arrow keys are on: the one with tabindex 0.
   #current = 0;
+  #stopDrawing: (() => void) | undefined;
 
   constructor() {
     super();
@@ -87,10 +98,16 @@ export class GbBarChart extends HTMLElement {
       if (index >= 0) this.#show(index);
     });
     this.#list.addEventListener("focusout", () => this.#hide());
+    upgradeProperties(this, ["bars"]);
   }
 
   connectedCallback(): void {
     this.#render();
+    this.#draw();
+  }
+
+  disconnectedCallback(): void {
+    this.#stopDrawing?.();
   }
 
   attributeChangedCallback(): void {
@@ -104,7 +121,14 @@ export class GbBarChart extends HTMLElement {
   set bars(bars: readonly Bar[]) {
     this.#bars = bars.filter((bar) => Number.isFinite(bar.value));
     this.#current = Math.min(this.#current, Math.max(0, this.#bars.length - 1));
-    if (this.isConnected) this.#render();
+    if (!this.isConnected) return;
+    this.#render();
+    this.#draw();
+  }
+
+  #draw(): void {
+    this.#stopDrawing?.();
+    this.#stopDrawing = this.#bars.length ? drawIn(this.#list) : undefined;
   }
 
   #indexOf(target: EventTarget | null): number {
@@ -136,6 +160,7 @@ export class GbBarChart extends HTMLElement {
         element.setAttribute("role", "img");
         element.setAttribute("aria-label", this.#spoken(bar));
         element.tabIndex = index === this.#current ? 0 : -1;
+        element.style.setProperty("--at", (index / bars.length).toFixed(3));
         if (bar.value > 0) element.style.blockSize = `${((100 * bar.value) / most).toFixed(1)}%`;
         return element;
       }),
@@ -176,6 +201,7 @@ export class GbBarChart extends HTMLElement {
     value.textContent = bar.text ?? format.format(bar.value);
     this.#tip.replaceChildren(value, span("meta", bar.label));
     if (bar.detail) this.#tip.append(span("meta", bar.detail));
+    const wasShown = !this.#tip.hidden;
     this.#tip.hidden = false;
 
     // Above the bar, inside the box.
@@ -186,7 +212,7 @@ export class GbBarChart extends HTMLElement {
       Math.max(0, width - this.#tip.offsetWidth),
     );
     const top = Math.max(0, element.offsetTop - this.#tip.offsetHeight - 8);
-    this.#tip.style.translate = `${left}px ${top}px`;
+    moveTip(this.#tip, left, top, wasShown);
   }
 
   #hide(): void {

@@ -26,7 +26,7 @@ npm run gallery # gallery-dist/: the gallery site, from dist/ and gallery/pages/
 - Change a rule in `docs/brand.md` first (and the brand sheet if it shows it), in its own PR, then the code.
 - Colours are OKLCH tokens named by role (`--bg`, `--panel`, `--up`, `--down`, `--t-master`), never by hue, and never hard-coded in a component.
 - Every text and UI colour must pass WCAG 2.1 AA against the surfaces it sits on. The contrast test enforces it.
-- Restraint: the God and Demigod titles are the only things that loop or glow. Other motion plays once and is off under `prefers-reduced-motion`.
+- Restraint: the God and Demigod titles are the only things that loop or glow. Other motion follows brand.md's Motion section: it plays once, answers something that happened, and is off under `prefers-reduced-motion`.
 - Subtext is the exception: no muted caption on every card or panel.
 - Rank tier colours are shared with genjiball-ranked (`src/config.ts`) and the game (CE `v1.3.3R`, `src/features/rank-tags.opy`). Changing one means changing all three.
 

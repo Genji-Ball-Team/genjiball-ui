@@ -1,0 +1,111 @@
+<section class="t-hero">
+  <div>
+    <h2 class="gb-display">Winter Cup</h2>
+    <p class="t-facts">
+      <gb-chip>EU</gb-chip> 1v1 <span>Double elimination</span> <span>12 players</span>
+    </p>
+  </div>
+  <div class="t-next">
+    <span class="gb-label">Losers bracket starts in</span>
+    <gb-countdown class="gb-display" id="starts"></gb-countdown>
+  </div>
+</section>
+
+<section class="g-section">
+  <gb-match id="now" heading="Winners semifinals"></gb-match>
+</section>
+
+<section class="g-section">
+  <div class="t-bar">
+    <h2>Bracket</h2>
+    <gb-segmented id="show" label="Part of the bracket">
+      <button value="all">All</button>
+      <button value="winners">Winners</button>
+      <button value="losers">Losers</button>
+    </gb-segmented>
+  </div>
+  <gb-bracket id="bracket" label="Winter Cup"></gb-bracket>
+</section>
+
+<section class="g-section">
+  <h2>Predictions</h2>
+  <gb-leaderboard>
+    <table>
+      <thead>
+        <tr>
+          <th>Place</th>
+          <th>Player</th>
+          <th>Tier</th>
+          <th>Right</th>
+          <th>Change</th>
+        </tr>
+      </thead>
+      <tbody id="predictors"></tbody>
+    </table>
+  </gb-leaderboard>
+</section>
+
+<section class="g-section">
+  <h2>Teams</h2>
+  <div class="g-grid" id="teams"></div>
+</section>
+
+<section class="g-section">
+  <h2>Past winners</h2>
+  <ul class="t-past" id="past"></ul>
+</section>
+
+<section class="g-section">
+  <h2>Pictures for Discord</h2>
+  <div class="t-post">
+    <gb-bracket id="picture" label="Winners bracket" show="winners" full></gb-bracket>
+  </div>
+  <div class="t-post t-result">
+    <p class="gb-label">Winter Cup</p>
+    <gb-podium id="podium"></gb-podium>
+  </div>
+</section>
+
+<script type="module">
+  import { finished, halfway, players, teams } from "./tourney-example.js";
+
+  const get = (id) => document.getElementById(id);
+  const make = (tag, values) => Object.assign(document.createElement(tag), values);
+  get("starts").to = new Date(Date.now() + 96300 * 1000).toISOString();
+  Object.assign(get("now"), { sides: players, match: halfway[9], split: [21, 38] });
+  Object.assign(get("bracket"), { sides: players, plan: halfway });
+  Object.assign(get("picture"), { sides: players, plan: finished });
+  get("podium").places = [players[0], players[2], players[1]];
+  get("show").addEventListener("change", () => get("bracket").setAttribute("show", get("show").value));
+
+  for (const [at, right] of [8, 8, 7, 6, 4].entries()) {
+    const { name, members } = players[at + 3];
+    const { tier } = members[0];
+    const row = make("tr");
+    row.dataset.tier = tier;
+    const chip = make("gb-chip", { tier, textContent: tier });
+    const cells = [at + 1, make("a", { href: "#", textContent: name }), chip, `${right} of 9`, ""];
+    for (const cell of cells) {
+      const box = make("td");
+      box.append(cell);
+      row.append(box);
+    }
+    get("predictors").append(row);
+  }
+  for (const team of teams.slice(0, 3)) get("teams").append(make("gb-team", { team }));
+  for (const [name, date, places] of [
+    ["Autumn Cup", "Oct 2026", [2, 0, 4]],
+    ["Team Cup", "Aug 2026", [1, 3, 0]],
+    ["Summer Cup", "Jun 2026", [0, 1, 2]],
+  ]) {
+    const item = make("li");
+    const podium = make("gb-podium", {
+      places: places.map((at) => (name === "Team Cup" ? teams : players)[at]),
+    });
+    podium.setAttribute("compact", "");
+    const title = make("div");
+    title.append(make("b", { textContent: name }), make("span", { textContent: date }));
+    item.append(title, podium);
+    get("past").append(item);
+  }
+</script>

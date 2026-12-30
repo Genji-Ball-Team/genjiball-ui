@@ -1,0 +1,30 @@
+<section class="g-section">
+  <h2>Best of three</h2>
+  <gb-score-entry id="fresh"></gb-score-entry>
+  <p class="gb-num" id="saved" role="status"></p>
+</section>
+<section class="g-section">
+  <h2>Correcting a result</h2>
+  <gb-score-entry id="again"></gb-score-entry>
+</section>
+<section class="g-section">
+  <h2>One game</h2>
+  <gb-score-entry id="one"></gb-score-entry>
+</section>
+
+<script type="module">
+  import { finished, halfway, players } from "./tourney-example.js";
+
+  const set = (id, values) => Object.assign(document.getElementById(id), values);
+  const fresh = set("fresh", { sides: players, match: halfway[9] });
+  set("again", { sides: players, match: finished[8] });
+  set("one", { sides: players, match: { ...finished[0], bestOf: 1, games: [], winner: undefined } });
+  fresh.addEventListener("save", ({ detail }) => {
+    fresh.toggleAttribute("busy", true);
+    setTimeout(() => {
+      fresh.toggleAttribute("busy", false);
+      const games = detail.games.map((game) => game.join("–")).join(", ");
+      document.getElementById("saved").textContent = `Saved: ${games}`;
+    }, 800);
+  });
+</script>

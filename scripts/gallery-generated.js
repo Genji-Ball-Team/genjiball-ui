@@ -7,7 +7,7 @@ import { tokens } from "../dist/tokens.js";
 const named = (prefix) => Object.keys(tokens).filter((name) => name.startsWith(prefix));
 
 const colourGroups = [
-  { title: "Surfaces and text", names: Object.keys(tokens).slice(0, 9) },
+  { title: "Surfaces and text", names: Object.keys(tokens).slice(0, 10) },
   { title: "Meaning", names: ["green", "up", "down", "gold"] },
   { title: "Titles", names: [...named("god"), ...named("demi")] },
   { title: "Rank tiers", names: named("t-") },

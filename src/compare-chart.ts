@@ -6,8 +6,11 @@ import {
   axisRoom,
   chartStyles,
   draw,
+  drawIn,
   format,
+  goTo,
   gridLines,
+  moveTip,
   plotPad,
   span,
   spreadEndNames,
@@ -16,7 +19,7 @@ import {
 } from "./chart-parts.js";
 import { type Spot, chartScale, stepCorners } from "./chart-scale.js";
 import { type Stop, compareStops, placeOf, timeOf } from "./compare-stops.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 
 /** One match on a player's line: their rating after it. */
 export interface ComparePoint {
@@ -60,8 +63,8 @@ ${chartStyles}
 .sw.s1 { border-block-start-style: dashed; }
 .sw.s2 { border-block-start-style: dotted; }
 .line { fill: none; stroke: var(--c); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.s1 > .line { stroke-dasharray: 7 5; stroke-linecap: butt; }
-.s2 > .line { stroke-dasharray: 0.01 5; }
+.s1 .line { stroke-dasharray: 7 5; stroke-linecap: butt; }
+.s2 .line { stroke-dasharray: 0.01 5; }
 .last, .cursor .dot { fill: var(--c); stroke: var(--gb-chart-bg); stroke-width: 2; }
 .name { fill: var(--c); font-size: var(--small-size); font-weight: 650; }
 .row { display: flex; align-items: center; gap: 6px; }
@@ -111,6 +114,7 @@ export class GbCompareChart extends HTMLElement {
   #owner = 0;
   #width = 0;
   #resize: ResizeObserver | undefined;
+  #stopDrawing: (() => void) | undefined;
 
   constructor() {
     super();
@@ -126,13 +130,18 @@ export class GbCompareChart extends HTMLElement {
     this.#said.setAttribute("aria-live", "polite");
     this.#root.append(style, this.#key, this.#svg, this.#tip, this.#said);
     this.#listen(this.#svg);
+    upgradeProperties(this, ["series", "tiers"]);
   }
 
   connectedCallback(): void {
     this.#render();
+    this.#draw();
     if (typeof ResizeObserver === "undefined") return;
     this.#resize = new ResizeObserver(() => {
-      if (this.clientWidth !== this.#width) this.#render();
+      if (this.clientWidth === this.#width) return;
+      // A line that hasn't been seen yet would draw in again after each resize: it just shows.
+      this.#stopDrawing?.();
+      this.#render();
     });
     this.#resize.observe(this);
   }
@@ -140,6 +149,7 @@ export class GbCompareChart extends HTMLElement {
   disconnectedCallback(): void {
     this.#resize?.disconnect();
     this.#resize = undefined;
+    this.#stopDrawing?.();
   }
 
   attributeChangedCallback(): void {
@@ -155,7 +165,9 @@ export class GbCompareChart extends HTMLElement {
       name,
       points: points.filter((point) => Number.isFinite(point.rating)),
     }));
-    if (this.isConnected) this.#render();
+    if (!this.isConnected) return;
+    this.#render();
+    this.#draw();
   }
 
   get tiers(): readonly TierLine[] {
@@ -165,6 +177,11 @@ export class GbCompareChart extends HTMLElement {
   set tiers(tiers: readonly TierLine[]) {
     this.#tiers = tiers;
     if (this.isConnected) this.#render();
+  }
+
+  #draw(): void {
+    this.#stopDrawing?.();
+    this.#stopDrawing = this.#series.length ? drawIn(this.#svg) : undefined;
   }
 
   get #byTime(): boolean {
@@ -305,15 +322,12 @@ export class GbCompareChart extends HTMLElement {
     const vertices = this.#vertices()[n] ?? [];
     const end = vertices.at(-1);
     if (!end) return group;
-    group.append(
-      draw("path", {
-        class: "line",
-        d: vertices
-          .map((spot, index) => `${index ? "L" : "M"}${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`)
-          .join(""),
-      }),
-      draw("circle", { class: "last", cx: end.x, cy: end.y, r: 4 }),
-    );
+    const d = vertices
+      .map((spot, index) => `${index ? "L" : "M"}${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`)
+      .join("");
+    const trace = draw("g", { class: "trace" });
+    trace.append(draw("path", { class: "line", d }));
+    group.append(trace, draw("circle", { class: "last", cx: end.x, cy: end.y, r: 4 }));
     const label = draw("text", {
       class: "name",
       x: end.x + 9,
@@ -427,7 +441,7 @@ export class GbCompareChart extends HTMLElement {
     const proceed = this.dispatchEvent(
       new CustomEvent("open", { detail, bubbles: true, cancelable: true }),
     );
-    if (proceed && point.href) location.assign(point.href);
+    if (proceed && point.href) goTo(point.href);
   }
 
   #show(stopIndex: number, owner: number, announce = false): void {
@@ -465,13 +479,15 @@ export class GbCompareChart extends HTMLElement {
     this.#tip.replaceChildren(span("when", when), ...rows.map(({ row }) => row));
     const point = series[owner]?.points[this.#indexAt(stopIndex, owner)];
     if (point?.href) this.#tip.append(span("go", "Open match →"));
+    const wasShown = !this.#tip.hidden;
     this.#tip.hidden = false;
 
     // Beside the cursor, at the top, to cover the lines as little as it can.
     const width = this.#width || Number(this.#svg.getAttribute("width"));
     const room = this.#tip.offsetWidth + 12;
     const left = stop.x + 12 + this.#tip.offsetWidth > width ? stop.x - room : stop.x + 12;
-    this.#tip.style.translate = `${Math.max(0, left)}px ${this.#svg.getBoundingClientRect().top - this.getBoundingClientRect().top + pad.top}px`;
+    const top = this.#svg.getBoundingClientRect().top - this.getBoundingClientRect().top + pad.top;
+    moveTip(this.#tip, Math.max(0, left), top, wasShown);
     if (announce) this.#said.textContent = `${when}: ${rows.map(({ text }) => text).join(", ")}`;
   }
 

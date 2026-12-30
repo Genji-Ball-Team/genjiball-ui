@@ -1,4 +1,7 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
+import { playClass } from "./motion.js";
+import { slashStyles } from "./slash-styles.js";
+import { srOnly } from "./visually-hidden.js";
 
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
@@ -32,11 +35,13 @@ const forwarded = ["aria-label", "aria-description", "aria-expanded", "aria-hasp
 const styles = `:host { display: inline-block; position: relative; vertical-align: middle; }
 :host([hidden]) { display: none; }
 button {
-  display: inline-grid; place-items: center; inline-size: 100%; block-size: 36px; padding: 0 14px;
+  position: relative; display: inline-grid; place-items: center; inline-size: 100%; block-size: 36px; padding: 0 14px;
   border: 1px solid transparent; border-radius: var(--r); color: var(--fg);
   font: inherit; font-size: var(--compact-size); font-weight: 650; line-height: 1; white-space: nowrap;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--press-duration), border-color var(--press-duration), color var(--press-duration), scale var(--press-duration) var(--move-ease);
 }
+:host(:not([disabled], [busy])) button:active { scale: 0.97; }
 button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .label, .spinner, .feedback { grid-area: 1 / 1; }
 .label { display: inline-flex; align-items: center; gap: 7px; }
@@ -49,7 +54,7 @@ button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 :host([busy]) .label, .flashing .label { opacity: 0; }
 :host([busy]) .spinner, .flashing .feedback { visibility: visible; }
 :host([busy]) .flashing .feedback { visibility: hidden; }
-.status { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.status { ${srOnly} }
 :host([busy]) button { cursor: progress; }
 :host([disabled]) button { cursor: not-allowed; opacity: 0.5; }
 
@@ -65,7 +70,10 @@ button { background: var(--raised); border-color: var(--border); }
 
 /* Tap targets on phones and tablets: at least 40px tall. */
 @media (pointer: coarse) { button { block-size: 40px; } }
-@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }`;
+/* The slash a press of a primary button plays: \`fg\`, since green doesn't show on green. */
+${slashStyles}
+.line { --gb-slash: var(--fg); block-size: 2px; }
+@media (prefers-reduced-motion: reduce) { .spinner { animation: none; } button { transition: none; } button:active { scale: none !important; } }`;
 
 /**
  * `<gb-button variant="primary">Save</gb-button>`: a button in one of the four brand.md styles.
@@ -90,6 +98,7 @@ export class GbButton extends HTMLElement {
   readonly #button = document.createElement("button");
   readonly #feedback = document.createElement("span");
   readonly #status = document.createElement("span");
+  readonly #slash = document.createElement("span");
   #flashTimer: ReturnType<typeof setTimeout> | undefined;
   #form: HTMLFormElement | null = null;
 
@@ -102,13 +111,19 @@ export class GbButton extends HTMLElement {
     this.#button.innerHTML = `<span class="label"><slot></slot></span><span class="spinner" aria-hidden="true"></span>`;
     this.#feedback.className = "feedback";
     this.#feedback.setAttribute("aria-hidden", "true");
-    this.#button.append(this.#feedback);
+    const cut = document.createElement("span");
+    cut.className = "cut";
+    cut.setAttribute("aria-hidden", "true");
+    this.#slash.className = "line";
+    cut.append(this.#slash);
+    this.#button.append(this.#feedback, cut);
     // Screen readers hear the flash from here: inside the button it would also change its name.
     this.#status.className = "status";
     this.#status.setAttribute("role", "status");
     this.#root.append(style, this.#button, this.#status);
     // Registered first, so a busy or disabled button stops the click before the app's own listeners.
     this.addEventListener("click", this.#onClick, { capture: true });
+    upgradeProperties(this, ["variant", "disabled", "busy"]);
   }
 
   connectedCallback(): void {
@@ -188,6 +203,7 @@ export class GbButton extends HTMLElement {
       event.stopImmediatePropagation();
       return;
     }
+    if (this.variant === "primary") playClass(this.#slash, "play");
     // A button in a shadow root doesn't belong to the page's form, so submit and reset are done here.
     const type = this.getAttribute("type");
     const form = this.closest("form");

@@ -82,3 +82,17 @@ test("options added later are set up too", async () => {
   await Promise.resolve();
   expect(element.options.map((o) => o.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
 });
+
+test("an aria-label from the page stays when there's no label", () => {
+  const element = make(tiers, { "aria-label": "Own name" });
+  expect(element.getAttribute("aria-label")).toBe("Own name");
+  element.setAttribute("value", "none");
+  expect(element.getAttribute("aria-label")).toBe("Own name");
+});
+
+test("the aria-label it set from label goes when label does", () => {
+  const element = make(tiers, { label: "Picked" });
+  expect(element.getAttribute("aria-label")).toBe("Picked");
+  element.removeAttribute("label");
+  expect(element.hasAttribute("aria-label")).toBe(false);
+});

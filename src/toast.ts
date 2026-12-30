@@ -1,5 +1,7 @@
 import "./button.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
+import { lower, raise } from "./overlay.js";
+import { srOnly } from "./visually-hidden.js";
 
 export type ToastKind = "success" | "error";
 
@@ -50,13 +52,17 @@ const toastStyles = `:host {
 @media (prefers-reduced-motion: reduce) { :host { animation: none; } }`;
 
 // Bottom right on desktop, bottom centre on phones. The region lets clicks through between toasts.
+// It's a popover in the top layer (see raise), so the popover's own browser styles are reset; the
+// z-index is for browsers without popovers.
 const regionStyles = `:host {
-  position: fixed; inset-block-end: max(16px, env(safe-area-inset-bottom)); inset-inline-end: 16px; z-index: 1000;
+  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
+  inline-size: auto; block-size: auto;
+  inset-block-end: max(16px, env(safe-area-inset-bottom)); inset-inline-end: 16px; z-index: 1000;
   display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
   max-inline-size: calc(100vw - 32px); pointer-events: none;
 }
 ::slotted(*) { pointer-events: auto; }
-.announce { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.announce { ${srOnly} }
 @media (max-width: 600px) { :host { inset-inline: 12px; align-items: center; max-inline-size: none; } }`;
 
 /**
@@ -104,6 +110,7 @@ export class GbToast extends HTMLElement {
     this.addEventListener("focusin", this.#onFocusIn);
     this.addEventListener("focusout", this.#onFocusOut);
     this.addEventListener("keydown", this.#onKeydown);
+    upgradeProperties(this, ["kind"]);
   }
 
   connectedCallback(): void {
@@ -187,7 +194,7 @@ export class GbToast extends HTMLElement {
 
 /**
  * `<gb-toast-region>`: where toasts show, fixed to the bottom right of the page (bottom centre on
- * phones), newest at the bottom. It says each toast to screen readers, errors straight away and
+ * phones), newest at the bottom, on top of everything, an open `<gb-dialog>` too. It says each toast to screen readers, errors straight away and
  * successes politely. {@link toast} adds one to the page when there's none; put one in the page's
  * markup to have it there from the start.
  */
@@ -215,6 +222,14 @@ export class GbToastRegion extends HTMLElement {
 
   connectedCallback(): void {
     this.#connectedAt = Date.now();
+    this.#lift();
+  }
+
+  // In the top layer, where the newest is on top: shown again for each new toast, so it goes above
+  // a dialog opened since the last one.
+  #lift(): void {
+    lower(this);
+    raise(this);
   }
 
   #announce(slot: HTMLSlotElement): void {
@@ -224,6 +239,7 @@ export class GbToastRegion extends HTMLElement {
       line.remove();
       this.#said.delete(toast);
     }
+    if (toasts.some((toast) => !this.#said.has(toast))) this.#lift();
     for (const toast of toasts) {
       if (this.#said.has(toast)) continue;
       const line = document.createElement("p");
