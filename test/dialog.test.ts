@@ -1,5 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 import { confirmDialog, GbDialog } from "../src/dialog.js";
+import { toast } from "../src/toast.js";
 
 function make(): GbDialog {
   const element = document.createElement("gb-dialog") as GbDialog;
@@ -146,4 +147,43 @@ test("a confirmDialog answered with the action fires close only once", async () 
   actions(dialog)[1]?.click();
   await expect(answer).resolves.toBe(true);
   expect(closes).toBe(1);
+});
+
+test("a toast in it, or a menu, closing isn't the dialog closing", () => {
+  const element = make();
+  const onClose = vi.fn();
+  element.addEventListener("close", onClose);
+  element.show();
+  const note = toast("Match uploaded");
+  expect(element.contains(note)).toBe(true);
+  note.close();
+  expect(onClose).not.toHaveBeenCalled();
+  element.close();
+  expect(onClose).toHaveBeenCalledTimes(1);
+});
+
+test("borrows the page's toasts while open, also one dialog on another, and gives them back", () => {
+  const region = document.createElement("gb-toast-region");
+  const after = document.createElement("p");
+  document.body.append(region, after);
+  const [first, second] = [make(), make()];
+  first.show();
+  second.show();
+  expect(region.parentElement).toBe(second);
+  second.close();
+  expect(region.parentElement).toBe(first);
+  first.remove();
+  expect(region.nextElementSibling).toBe(after);
+});
+
+test("the page behind doesn't scroll until the last dialog is closed", () => {
+  const root = document.documentElement;
+  const [first, second] = [make(), make()];
+  first.show();
+  second.show();
+  expect(root.style.overflow).toBe("hidden");
+  second.close();
+  expect(root.style.overflow).toBe("hidden");
+  first.close();
+  expect(root.style.overflow).toBe("");
 });

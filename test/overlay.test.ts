@@ -49,3 +49,12 @@ test("when it fits on neither side, takes the roomier one and stays on screen", 
 test("keeps the top in view when it's taller than the window", () => {
   expect(place(anchor(100, 100), { width: 200, height: 2000 }, view).y).toBe(margin);
 });
+
+test("goes where it can be seen: above an on-screen keyboard, inside a pinched page", () => {
+  const anchor = { left: 20, top: 200, width: 100, height: 40 };
+  const size = { width: 120, height: 150 };
+  const keyboard = place(anchor, size, { width: 320, height: 300 });
+  expect(keyboard.side).toBe("top");
+  const pinched = place(anchor, size, { left: 60, top: 180, width: 160, height: 300 });
+  expect(pinched).toMatchObject({ x: 68, side: "bottom" });
+});

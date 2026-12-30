@@ -114,7 +114,12 @@ export class GbMenu extends AnchoredOverlay {
     const item = this.items.find(
       (one) => event.target instanceof Node && one.contains(event.target),
     );
-    if (!item || !isUsable(item)) return;
+    if (!item) return;
+    if (!isUsable(item)) {
+      // A link can't be disabled, only said to be: it still mustn't go anywhere.
+      event.preventDefault();
+      return;
+    }
     this.dispatchEvent(new CustomEvent("select", { bubbles: true, detail: item }));
     this.hide();
   }

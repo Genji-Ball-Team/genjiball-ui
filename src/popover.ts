@@ -4,7 +4,7 @@ import { AnchoredOverlay } from "./overlay.js";
 
 const styles = `gb-popover { display: inline-block; vertical-align: middle; }
 gb-popover[hidden] { display: none; }
-gb-popover > .gb-overlay-panel { inline-size: max-content; max-inline-size: min(320px, calc(100vw - 16px)); padding: 12px; }`;
+gb-popover > .gb-overlay-panel { inline-size: max-content; max-inline-size: min(320px, calc(var(--gb-view-width, 100vw) - 16px)); padding: 12px; }`;
 
 const adopt = lightStyles(styles);
 
@@ -22,7 +22,7 @@ const adopt = lightStyles(styles);
  * The button opens and closes it. It opens below the button and kept on screen, and focus moves to
  * the first control in it. Escape closes it and puts focus back on the button; a click outside or
  * focus moving away closes it too. `show()`, `hide()` and `toggle()` do the same from code, and it
- * fires `open` and `close`. Give the box a name (`aria-label`) when it has no heading.
+ * fires `open` and `close` (they don't bubble). Give the box a name (`aria-label`) when it has no heading.
  */
 export class GbPopover extends AnchoredOverlay {
   protected override adoptStyles(root: Node): void {

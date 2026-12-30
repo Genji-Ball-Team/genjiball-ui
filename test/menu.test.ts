@@ -153,3 +153,14 @@ test("the arrow keys move through the items in a shadow root too", () => {
   press(root.activeElement, "ArrowUp");
   expect(text(root.activeElement)).toBe("Copy link");
 });
+
+test("a disabled link goes nowhere and leaves the menu open", () => {
+  const menu = document.createElement("gb-menu") as GbMenu;
+  menu.innerHTML = `<button>More</button><div><a href="#x" aria-disabled="true">Off</a><button>On</button></div>`;
+  document.body.append(menu);
+  menu.show();
+  const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+  menu.items[0]?.dispatchEvent(click);
+  expect(click.defaultPrevented).toBe(true);
+  expect(menu.open).toBe(true);
+});

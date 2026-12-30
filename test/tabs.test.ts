@@ -120,3 +120,29 @@ test("takes in tabs and panels added later", async () => {
   expect(panel.getAttribute("aria-labelledby")).toBe(tab.id);
   expect(panel.hidden).toBe(true);
 });
+
+test("a disabled tab is never the shown one while another could be", async () => {
+  const tabs = document.createElement("gb-tabs") as GbTabs;
+  tabs.innerHTML = `<button disabled>A</button><button>B</button><p>a</p><p>b</p>`;
+  document.body.append(tabs);
+  expect(tabs.selected).toBe(1);
+  expect(tabs.tabs[1]?.tabIndex).toBe(0);
+  const [a, b] = tabs.tabs;
+  if (a) a.disabled = false;
+  if (b) b.disabled = true;
+  await Promise.resolve();
+  expect(tabs.selected).toBe(0);
+  expect(tabs.panels[0]?.hidden).toBe(false);
+});
+
+test("replacing everything in it replaces the tabs, each with its own id", async () => {
+  const tabs = document.createElement("gb-tabs") as GbTabs;
+  tabs.innerHTML = `<button>A</button><button>B</button><p>a</p><p>b</p>`;
+  document.body.append(tabs);
+  const before = tabs.tabs.map((tab) => tab.id);
+  tabs.innerHTML = `<button>C</button><p>c</p>`;
+  await Promise.resolve();
+  expect(tabs.tabs.map((tab) => tab.textContent)).toEqual(["C"]);
+  expect(before).not.toContain(tabs.tabs[0]?.id);
+  expect(tabs.panels[0]?.getAttribute("aria-labelledby")).toBe(tabs.tabs[0]?.id);
+});

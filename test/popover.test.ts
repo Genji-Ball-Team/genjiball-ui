@@ -103,3 +103,10 @@ test("closes when it leaves the page", () => {
   element.remove();
   expect(element.open).toBe(false);
 });
+
+test("not on the page, it doesn't open", () => {
+  const popover = document.createElement("gb-popover") as GbPopover;
+  popover.innerHTML = `<button>Open</button><div>Box</div>`;
+  popover.show();
+  expect(popover.open).toBe(false);
+});

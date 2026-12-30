@@ -120,3 +120,14 @@ test("a gb- control defined after the tooltip gets the text as its description o
   expect(trigger.getAttribute("aria-description")).toBe("Copies the code");
   expect(trigger.hasAttribute("aria-describedby")).toBe(false);
 });
+
+test("a control that arrives after it gets the text", async () => {
+  const tooltip = document.createElement("gb-tooltip") as GbTooltip;
+  tooltip.text = "Copy the code";
+  document.body.append(tooltip);
+  const button = document.createElement("button");
+  tooltip.append(button);
+  await Promise.resolve();
+  expect(tooltip.trigger).toBe(button);
+  expect(button.hasAttribute("aria-describedby")).toBe(true);
+});
