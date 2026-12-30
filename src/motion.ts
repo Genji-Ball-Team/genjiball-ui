@@ -123,8 +123,8 @@ export function moveRow(rows: Element[], from: number, to: number): (() => void)
   const slides: Animation[] = [];
   const slide = (at: number, was: number) => {
     const by = Number(tops[was]) - Number(tops[at]);
-    // The one that moved passes over the others.
-    const zIndex = at === to ? 2 : 1;
+    // The one that moved passes over the others, and over headings that stick between them (z-index 2).
+    const zIndex = at === to ? 3 : 1;
     const row = rows[at];
     if (!row) return;
     slides.push(
