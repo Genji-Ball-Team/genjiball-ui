@@ -6,7 +6,8 @@ import { AnchoredOverlay } from "./overlay.js";
 // Danger items are `down` and come last, after a divider.
 const styles = `gb-menu { display: inline-block; vertical-align: middle; }
 gb-menu[hidden] { display: none; }
-gb-menu > .gb-overlay-panel { display: flex; flex-direction: column; min-inline-size: 180px; padding: 4px; }
+gb-menu > .gb-overlay-panel:not([hidden]) { display: flex; }
+gb-menu > .gb-overlay-panel { flex-direction: column; min-inline-size: 180px; padding: 4px; }
 gb-menu > .gb-overlay-panel:focus-visible { outline: none; }
 gb-menu > .gb-overlay-panel > :is(button, a) {
   display: flex; align-items: center; gap: 8px; flex: none; block-size: 32px; margin: 0; padding: 0 10px;
@@ -16,6 +17,7 @@ gb-menu > .gb-overlay-panel > :is(button, a) {
 }
 gb-menu > .gb-overlay-panel > :is(button, a) > gb-icon { inline-size: 18px; block-size: 18px; color: var(--soft); }
 gb-menu > .gb-overlay-panel > :is(button, a):is(:hover, :focus) { background: var(--line); outline: none; }
+gb-menu > .gb-overlay-panel > :is(button, a):active { background: var(--key); }
 gb-menu > .gb-overlay-panel > :is(button, a):focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 gb-menu > .gb-overlay-panel > [data-danger], gb-menu > .gb-overlay-panel > [data-danger] > gb-icon { color: var(--down); }
 gb-menu > .gb-overlay-panel > :is(:disabled, [aria-disabled="true"]) { cursor: not-allowed; opacity: 0.5; background: none; }

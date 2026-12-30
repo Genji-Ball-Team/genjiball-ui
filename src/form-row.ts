@@ -10,10 +10,13 @@ gb-form-row a {
   display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--r-chip);
   background: var(--raised); color: var(--soft); font-size: var(--body-size); font-weight: 600; line-height: 1;
   font-stretch: var(--title-width); font-variant-numeric: tabular-nums; text-decoration: none;
-  transition: background-color var(--press-duration), translate var(--press-duration) var(--move-ease);
+  transition: background-color var(--press-duration), color var(--press-duration), translate var(--press-duration) var(--move-ease), scale var(--press-duration) var(--move-ease);
   -webkit-tap-highlight-color: transparent;
 }
-gb-form-row a:hover { translate: 0 -2px; background: var(--line); color: var(--fg); }
+gb-form-row a:hover { background: var(--line); color: var(--fg); }
+/* Not after a tap, where it would stay up. */
+@media (hover: hover) { gb-form-row a:hover { translate: 0 -2px; } }
+gb-form-row a:active { scale: 0.97; }
 gb-form-row a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 /* A win is filled with up and has dark text; the number says the place either way. */
 gb-form-row a[data-won] { background: var(--up); color: var(--bg); font-weight: 700; }
@@ -21,7 +24,7 @@ gb-form-row a[data-won]:hover { background: color-mix(in oklch, var(--up) 80%, v
 gb-form-row > p { margin: 0; color: var(--muted); font-size: var(--body-size); }
 /* Tap targets on phones and tablets: at least 40px. */
 @media (pointer: coarse) { gb-form-row a { inline-size: 40px; block-size: 40px; } }
-@media (prefers-reduced-motion: reduce) { gb-form-row a { transition: none; } gb-form-row a:hover { translate: none; } }`;
+@media (prefers-reduced-motion: reduce) { gb-form-row a { transition: none; } gb-form-row a:is(:hover, :active) { translate: none; scale: none; } }`;
 
 const adoptStyles = lightStyles(styles);
 

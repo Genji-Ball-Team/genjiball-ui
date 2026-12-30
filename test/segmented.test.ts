@@ -150,3 +150,18 @@ test("disabling the chosen option moves the choice and the tab stop", async () =
   expect(b?.tabIndex).toBe(0);
   expect(b?.getAttribute("aria-checked")).toBe("true");
 });
+
+test("the marker goes along with a clicked link, and back when the page comes back", () => {
+  const element = document.createElement("gb-segmented");
+  element.innerHTML = `<a href="#eu" aria-current="true">EU</a><a href="#na">NA</a>`;
+  document.body.append(element);
+  const [eu, na] = [...element.querySelectorAll("a")] as [HTMLAnchorElement, HTMLAnchorElement];
+  na.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, ctrlKey: true }));
+  expect(eu.getAttribute("aria-current")).toBe("true");
+  na.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+  expect(na.getAttribute("aria-current")).toBe("true");
+  expect(eu.hasAttribute("aria-current")).toBe(false);
+  window.dispatchEvent(Object.assign(new Event("pageshow"), { persisted: true }));
+  expect(eu.getAttribute("aria-current")).toBe("true");
+  expect(na.hasAttribute("aria-current")).toBe(false);
+});

@@ -107,7 +107,8 @@ test("confirmDialog resolves true for the action and leaves the page", async () 
   expect(document.activeElement).toBe(cancel);
   action?.click();
   await expect(answer).resolves.toBe(true);
-  expect(document.querySelector("gb-dialog")).toBeNull();
+  // Once it has faded out.
+  await vi.waitFor(() => expect(document.querySelector("gb-dialog")).toBeNull());
 });
 
 test("confirmDialog resolves false on cancel, with a primary action when not dangerous", async () => {

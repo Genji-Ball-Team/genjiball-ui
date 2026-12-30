@@ -3,10 +3,10 @@ import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { optionValue } from "./option-value.js";
 
-// A picked chip says so three ways: its border and fill in its colour, its text in `fg`, and a check
-// after the text, so it doesn't rest on colour alone (screen readers get `aria-pressed`, the ✓ has an
-// empty alt). A tier chip's colour is its tier's, shown as a
-// dot before the text either way; any other chip's is green.
+// A picked chip says so three ways: its border and fill in its colour, its text in `fg`, and a check in
+// place of the mark before the text, so it doesn't rest on colour alone (screen readers get
+// `aria-pressed`, the ✓ has an empty alt) and picking one moves nothing. A tier chip's colour is its
+// tier's, and its mark a dot in it; any other chip's is green, and its mark an open ring.
 const item = "gb-chip-select > button";
 const styles = `gb-chip-select { display: flex; flex-wrap: wrap; gap: 6px; }
 gb-chip-select[hidden] { display: none; }
@@ -16,19 +16,25 @@ ${item} {
   border: 1px solid var(--control-border); border-radius: var(--r); background: none; color: var(--soft);
   font: inherit; font-size: var(--compact-size); font-weight: 600; line-height: 1; white-space: nowrap;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: color var(--press-duration), background-color var(--press-duration), border-color var(--press-duration), scale var(--press-duration) var(--move-ease);
 }
 ${tiers.map((tier) => `${item}[tier="${tier}"] { --pick: var(--t-${tier}); }`).join("\n")}
-${item}[tier]::before {
-  content: ""; flex: none; inline-size: 8px; block-size: 8px; border-radius: 50%; background: var(--pick);
+${item}::before {
+  content: ""; flex: none; box-sizing: border-box; inline-size: 8px; block-size: 8px; margin-inline: 1px; border: 1px solid var(--control-border); border-radius: 50%;
 }
+${item}[tier]::before { border: 0; background: var(--pick); }
 ${item}:hover { color: var(--fg); }
+${item}:active:not(:disabled) { scale: 0.97; }
 ${item}:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 ${item}[aria-pressed="true"] {
   border-color: var(--pick); background: color-mix(in oklch, var(--pick) 14%, transparent); color: var(--fg);
 }
-${item}[aria-pressed="true"]::after { content: "✓" / ""; color: var(--pick); font-weight: 700; }
+${item}[aria-pressed="true"]::before {
+  content: "✓" / ""; display: grid; place-items: center; inline-size: 10px; margin: 0; border: 0; background: none; color: var(--pick); font-weight: 700; line-height: 0;
+}
 ${item}:disabled { cursor: not-allowed; opacity: 0.5; }
-@media (pointer: coarse) { ${item} { block-size: 40px; } }`;
+@media (pointer: coarse) { ${item} { block-size: 40px; } }
+@media (prefers-reduced-motion: reduce) { ${item} { transition: none; } ${item}:active:not(:disabled) { scale: none; } }`;
 
 const adoptStyles = lightStyles(styles);
 

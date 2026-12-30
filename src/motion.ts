@@ -16,21 +16,26 @@ export function durationMs(token: string): number {
   return token.trim().endsWith("ms") ? value : value * 1000;
 }
 
-/** Rows that rise in one after another; the rest just show. */
+/** Rows that rise in one after another; the rest come with the last of these. */
 const enterRows = 12;
 
 /**
  * Content that just arrived rises in, one row after another (brand.md, Motion): call it with the box
- * once its rows are in it, the first time only. It changes no styles or classes, so the rows can be
- * replaced at any moment.
+ * once its rows are in it, the first time only. Where placeholders were showing, pass `replacing`: the
+ * rows then fade in on their spot all at once, so the box doesn't look empty for a moment. It changes
+ * no styles or classes, so the rows can be replaced at any moment.
  */
-export function enter(box: Element): void {
+export function enter(box: Element, { replacing = false } = {}): void {
   if (!motionAllowed()) return;
-  [...box.children].slice(0, enterRows).forEach((row, index) => {
+  [...box.children].forEach((row, index) => {
     if (!canAnimate(row)) return;
+    if (replacing) {
+      row.animate([{ opacity: 0.4 }, {}], { duration: durationMs(tokens["press-duration"]) });
+      return;
+    }
     row.animate([{ opacity: 0, translate: "0 6px" }, {}], {
       duration: durationMs(tokens["enter-duration"]),
-      delay: index * durationMs(tokens["enter-step"]),
+      delay: Math.min(index, enterRows - 1) * durationMs(tokens["enter-step"]),
       easing: tokens["move-ease"],
       fill: "backwards",
     });
@@ -57,6 +62,29 @@ export function slideMarker(from: Element | undefined, to: Element | undefined):
   to.animate([{ left: inset(left), right: inset(right) }, {}], {
     ...timing,
     pseudoElement: "::after",
+  });
+}
+
+/** Fades out something that's done, then calls `gone`; straight away where nothing moves. */
+export function fadeAway(element: Element, gone: () => void): void {
+  if (!canAnimate(element) || !motionAllowed()) {
+    gone();
+    return;
+  }
+  const fade = element.animate([{}, { opacity: 0 }], {
+    duration: durationMs(tokens["press-duration"]),
+    fill: "forwards",
+  });
+  // Also when it's called off, as by its box leaving the page.
+  fade.finished.then(gone, gone);
+}
+
+/** Slides something that has moved up by `by` pixels (down when negative) to its place from where it was. */
+export function slideUp(element: Element, by: number): void {
+  if (!by || !canAnimate(element) || !motionAllowed()) return;
+  element.animate([{ translate: `0 ${by}px` }, {}], {
+    duration: durationMs(tokens["move-duration"]),
+    easing: tokens["move-ease"],
   });
 }
 

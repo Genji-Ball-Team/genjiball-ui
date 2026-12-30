@@ -14,14 +14,14 @@ gb-field[hidden] { display: none; }
 gb-field > :is(input, select, textarea) {
   grid-area: 2 / 1; inline-size: 100%; min-inline-size: 0; block-size: 36px; margin: 0; padding: 0 10px;
   border: 1px solid var(--control-border); border-radius: var(--r); background: var(--raised); color: var(--fg);
-  font: inherit; font-size: var(--compact-size);
+  font: inherit; font-size: var(--compact-size); transition: border-color var(--press-duration), background-color var(--press-duration);
 }
 gb-field > textarea { block-size: auto; min-block-size: 80px; padding: 8px 10px; resize: vertical; }
 gb-field > select { appearance: none; padding-inline-end: 32px; cursor: pointer; }
 /* Autofill keeps the raised fill instead of the browser's own colour. */
 gb-field > input:autofill { box-shadow: inset 0 0 0 100px var(--raised); -webkit-text-fill-color: var(--fg); caret-color: var(--fg); }
 gb-field > :is(input, select, textarea)::placeholder { color: var(--muted); opacity: 1; }
-gb-field > :is(input, select, textarea):hover:not(:disabled) { border-color: var(--muted); }
+gb-field > :is(input, select, textarea):hover:not(:disabled, :checked) { border-color: var(--muted); }
 gb-field > :is(input, select, textarea, .gb-field-mark) { -webkit-tap-highlight-color: transparent; }
 gb-field > :is(input, select, textarea):focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 gb-field > [aria-invalid="true"], gb-field > [aria-invalid="true"]:hover:not(:disabled) { border-color: var(--down); }
@@ -49,7 +49,8 @@ gb-field > [type="checkbox"]:checked + .gb-field-mark { visibility: visible; }
 gb-field > [role="switch"] { inline-size: 34px; block-size: 20px; border-radius: 10px; }
 gb-field > [role="switch"] + .gb-field-mark {
   justify-self: start; inline-size: 12px; block-size: 12px; margin-inline-start: 4px;
-  border-radius: 50%; background: var(--soft); visibility: visible; transition: translate 0.15s ease-out;
+  border-radius: 50%; background: var(--soft); visibility: visible;
+  transition: translate var(--press-duration) var(--move-ease), background-color var(--press-duration);
 }
 gb-field > [role="switch"]:checked + .gb-field-mark { translate: 14px 0; background: var(--bg); }
 gb-field:dir(rtl) > [role="switch"]:checked + .gb-field-mark { translate: -14px 0; }
@@ -68,7 +69,7 @@ gb-field:dir(rtl) > [role="switch"]:checked + .gb-field-mark { translate: -14px 
   gb-field > [role="switch"]:checked { background: Highlight; border-color: Highlight; }
   gb-field > [role="switch"]:checked + .gb-field-mark { background: HighlightText; }
 }
-@media (prefers-reduced-motion: reduce) { .gb-field-mark { transition: none; } }`;
+@media (prefers-reduced-motion: reduce) { gb-field > :is(input, select, textarea), .gb-field-mark { transition: none; } }`;
 
 const chevron = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5 6 8l3.5-3.5"/></svg>`;
 const tick = `<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.3 5 8.7l4.5-5"/></svg>`;

@@ -6,6 +6,11 @@ import { optionValue } from "./option-value.js";
 
 const adoptStyles = lightStyles(segmentedStyles);
 
+const isCurrent = (option: Element) => (option.getAttribute("aria-current") ?? "false") !== "false";
+const isPlainClick = (event: MouseEvent) =>
+  event.button === 0 &&
+  !(event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey);
+
 /**
  * `<gb-segmented label="Region">`: one choice out of 2 to 4 short options, all in view (brand.md,
  * Inputs). The options are children, buttons or links:
@@ -38,6 +43,8 @@ export class GbSegmented extends HTMLElement {
   #observer: MutationObserver | undefined;
   // The aria-label this element set from `label`, so it never removes one the page gave it.
   #ariaLabel: string | null = null;
+  // The link that was current before one was clicked.
+  #left: HTMLElement | undefined;
 
   constructor() {
     super();
@@ -53,11 +60,13 @@ export class GbSegmented extends HTMLElement {
       this.#sync();
     });
     this.#observer.observe(this, { childList: true, subtree: true, attributeFilter: ["disabled"] });
+    addEventListener("pageshow", this.#onPageShow);
   }
 
   disconnectedCallback(): void {
     this.#observer?.disconnect();
     this.#observer = undefined;
+    removeEventListener("pageshow", this.#onPageShow);
   }
 
   attributeChangedCallback(): void {
@@ -126,9 +135,33 @@ export class GbSegmented extends HTMLElement {
     this.dispatchEvent(new Event("change", { bubbles: true }));
   }
 
+  /** A link goes to its page; the marker goes along at once, so the click is answered before that's in. */
+  #follow(link: HTMLAnchorElement): void {
+    const before = this.options.find(isCurrent);
+    if (!before || before === link) return;
+    this.#left ??= before;
+    link.setAttribute("aria-current", before.getAttribute("aria-current") ?? "true");
+    before.removeAttribute("aria-current");
+    slideMarker(before, link);
+  }
+
+  /** Back on this page as it was left: its own choice is the current one again. */
+  readonly #onPageShow = (event: PageTransitionEvent): void => {
+    const now = this.options.find(isCurrent);
+    if (!event.persisted || !this.#left || !now) return;
+    const current = now.getAttribute("aria-current") ?? "true";
+    now.removeAttribute("aria-current");
+    this.#left.setAttribute("aria-current", current);
+    this.#left = undefined;
+  };
+
   readonly #onClick = (event: MouseEvent): void => {
-    const button = event.target instanceof Element ? event.target.closest("button") : null;
-    if (button?.parentElement === this) this.#pick(button);
+    const option = event.target instanceof Element ? event.target.closest("button, a") : null;
+    if (option?.parentElement !== this) return;
+    if (option instanceof HTMLButtonElement) this.#pick(option);
+    // Not when it opens somewhere else.
+    else if (option instanceof HTMLAnchorElement && !option.target && isPlainClick(event))
+      this.#follow(option);
   };
 
   readonly #onKeydown = (event: KeyboardEvent): void => {

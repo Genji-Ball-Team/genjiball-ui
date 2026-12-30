@@ -34,7 +34,7 @@ function animated(left = 0, width = 0) {
 const allowMotion = (allowed: boolean) =>
   vi.spyOn(window, "matchMedia").mockReturnValue({ matches: !allowed } as MediaQueryList);
 
-test("the first twelve rows enter one after another, the rest just show", () => {
+test("the first twelve rows enter one after another, the rest with the twelfth", () => {
   allowMotion(true);
   const rows = Array.from({ length: 20 }, () => animated());
   const box = document.createElement("div");
@@ -45,7 +45,17 @@ test("the first twelve rows enter one after another, the rest just show", () => 
   );
   expect(delays.slice(0, 3)).toEqual([0, 25, 50]);
   expect(delays[11]).toBe(275);
-  for (const row of rows.slice(12)) expect(row.animate).not.toHaveBeenCalled();
+  expect(delays.slice(12)).toEqual(Array(8).fill(275));
+});
+
+test("rows in place of placeholders fade in on their spot, all at once", () => {
+  allowMotion(true);
+  const rows = [animated(), animated()];
+  const box = document.createElement("div");
+  box.append(...rows.map((row) => row.element));
+  enter(box, { replacing: true });
+  for (const row of rows)
+    expect(row.animate).toHaveBeenCalledExactlyOnceWith([{ opacity: 0.4 }, {}], { duration: 120 });
 });
 
 test("the marker slides from the old choice's place to the new one", () => {

@@ -3,6 +3,8 @@ import { GbToast, type GbToastRegion, successMs, toast } from "../src/toast.js";
 
 beforeEach(() => {
   vi.useFakeTimers();
+  // Without motion a closed toast leaves at once.
+  vi.spyOn(window, "matchMedia").mockReturnValue({ matches: true } as MediaQueryList);
 });
 
 afterEach(() => {
