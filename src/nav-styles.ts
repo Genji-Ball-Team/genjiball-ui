@@ -22,6 +22,7 @@ export function itemStyles(item: string, active: string): string {
   cursor: pointer; -webkit-tap-highlight-color: transparent; transition: color var(--press-duration);
 }
 ${item}:hover { color: var(--soft); }
+${item}:active { color: var(--fg); }
 ${item}:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 ${item} > gb-icon { inline-size: 18px; block-size: 18px; }
 ${item}${active} { color: var(--fg); }
@@ -65,7 +66,7 @@ ${itemStyles(
 gb-segmented > :is(button, a) { border-radius: var(--r-chip); }
 /* The choice is a lit key in the track: its fill says it, so it needs no green bar. */
 gb-segmented > :is(button, a)::before { box-shadow: inset 0 1px color-mix(in oklab, var(--fg) 14%, transparent); }
-gb-segmented > :is([aria-checked="true"], [aria-current]:not([aria-current="false"]))::before { background: var(--key); }
+gb-segmented > :is(button, a):is([aria-checked="true"], [aria-current]:not([aria-current="false"]))::before { background: var(--key); }
 gb-segmented > :is(button, a)::after { display: none; }
 gb-segmented > button:disabled { cursor: not-allowed; opacity: 0.5; }`;
 

@@ -1,6 +1,8 @@
 import "./button.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { enterModal, leaveModal } from "./modal.js";
+import { durationMs } from "./motion.js";
+import { fadeOut } from "./overlay.js";
 import { tokens } from "./tokens.js";
 
 // Centred, at most 440px wide, on the dimmed page. The heading is the question, one plain line says
@@ -12,9 +14,12 @@ dialog {
   max-block-size: calc(100vh - 32px); max-block-size: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; background: none;
   color: var(--fg); overflow: visible;
 }
-dialog[open] { animation: gb-dialog-in var(--enter-duration) var(--move-ease); }
-dialog::backdrop { background: var(--scrim, ${tokens.scrim}); }
-dialog[open]::backdrop { animation: gb-dim-in var(--enter-duration) ease-out; }
+dialog { opacity: 0; transition: ${fadeOut}; }
+dialog[open] { opacity: 1; animation: gb-dialog-in var(--move-duration) var(--move-ease); }
+dialog:not([open]) { pointer-events: none; }
+dialog::backdrop { background: var(--scrim, ${tokens.scrim}); opacity: 0; transition: ${fadeOut}; }
+dialog[open]::backdrop { opacity: 1; }
+dialog[open]::backdrop { animation: gb-dim-in var(--move-duration) ease-out; }
 .box {
   display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; max-block-size: inherit;
   overflow: auto; overscroll-behavior: contain;
@@ -28,7 +33,7 @@ h2 { margin: 0; font-size: var(--title-size); font-weight: var(--title-weight); 
 .actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 12px; }
 @keyframes gb-dialog-in { from { opacity: 0; translate: 0 8px; scale: 0.98; } }
 @keyframes gb-dim-in { from { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { dialog[open], dialog[open]::backdrop { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { dialog, dialog::backdrop { animation: none !important; transition: none; } }`;
 
 /**
  * `<gb-dialog label="Delete this match?">`: a question that has to be answered before going on,
@@ -189,7 +194,7 @@ export interface ConfirmOptions {
 /**
  * Asks before doing something and resolves to whether the user said yes:
  * `if (await confirmDialog({ title: "Delete this match?", text: "Its rating changes are undone.", action: "Delete match", danger: true })) …`.
- * The dialog leaves the page once answered.
+ * The dialog leaves the page once answered and faded out.
  */
 export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
   const dialog = document.createElement("gb-dialog") as GbDialog;
@@ -214,7 +219,7 @@ export function confirmDialog(options: ConfirmOptions): Promise<boolean> {
     dialog.addEventListener(
       "close",
       () => {
-        dialog.remove();
+        setTimeout(() => dialog.remove(), durationMs(tokens["press-duration"]));
         resolve(dialog.returnValue === "confirm");
       },
       { once: true },

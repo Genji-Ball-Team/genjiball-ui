@@ -1,6 +1,7 @@
 import "./button.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { toastRegion } from "./modal.js";
+import { fadeAway, slideUp } from "./motion.js";
 import { lower, raise } from "./overlay.js";
 import { srOnly } from "./visually-hidden.js";
 
@@ -32,7 +33,7 @@ const toastStyles = `:host {
   display: flex; align-items: center; gap: 10px; box-sizing: border-box; inline-size: min(360px, 100%);
   padding: 7px 7px 7px 12px; border: 1px solid var(--border); border-radius: var(--r);
   background: var(--raised); box-shadow: var(--shadow-float); color: var(--fg);
-  font-size: var(--compact-size); line-height: 1.35; animation: enter 0.15s ease-out;
+  font-size: var(--compact-size); line-height: 1.35; animation: enter var(--move-duration) var(--move-ease);
 }
 :host([hidden]) { display: none; }
 .icon { flex: none; inline-size: 16px; block-size: 16px; color: var(--up); }
@@ -43,14 +44,15 @@ const toastStyles = `:host {
 .close {
   flex: none; display: grid; place-items: center; inline-size: 28px; block-size: 28px; margin: 0; padding: 7px;
   border: 0; border-radius: var(--r); background: none; color: var(--muted); cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  -webkit-tap-highlight-color: transparent; transition: color var(--press-duration), scale var(--press-duration) var(--move-ease);
 }
 .close:hover { color: var(--fg); }
+.close:active { scale: 0.97; }
 .close:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 @keyframes enter { from { opacity: 0; translate: 0 8px; } }
 /* Tap targets on phones and tablets: at least 40px tall. */
 @media (pointer: coarse) { .close { inline-size: 40px; block-size: 40px; padding: 12px; } }
-@media (prefers-reduced-motion: reduce) { :host { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { :host { animation: none; } .close { transition: none; } .close:active { scale: none; } }`;
 
 // Bottom right on desktop, bottom centre on phones. The region lets clicks through between toasts.
 // It's a popover in the top layer (see raise), so the popover's own browser styles are reset; the
@@ -87,6 +89,7 @@ export class GbToast extends HTMLElement {
   #timer: ReturnType<typeof setTimeout> | undefined;
   #hovered = false;
   #focused = false;
+  #closing = false;
   #returnFocus: HTMLElement | undefined;
 
   constructor() {
@@ -116,6 +119,9 @@ export class GbToast extends HTMLElement {
   }
 
   connectedCallback(): void {
+    // Closed before, and put back by the app.
+    if (this.#closing) this.inert = false;
+    this.#closing = false;
     this.#render();
   }
 
@@ -149,14 +155,16 @@ export class GbToast extends HTMLElement {
       .trim();
   }
 
-  /** Takes the toast off the page and fires `close`. */
+  /** Fires `close`, and takes the toast off the page once it has faded. */
   close(): void {
-    if (!this.isConnected) return;
+    if (!this.isConnected || this.#closing) return;
+    this.#closing = true;
     clearTimeout(this.#timer);
     const hadFocus = this.contains(document.activeElement) || this.#root.activeElement !== null;
     const returnFocus = this.#returnFocus;
     this.dispatchEvent(new Event("close"));
-    this.remove();
+    this.inert = true;
+    fadeAway(this, () => this.remove());
     if (hadFocus && returnFocus?.isConnected) returnFocus.focus();
   }
 
@@ -174,7 +182,8 @@ export class GbToast extends HTMLElement {
   // A success toast's time only runs while nobody is reading or using it, and starts over after.
   #schedule(): void {
     clearTimeout(this.#timer);
-    if (!this.isConnected || this.kind !== "success" || this.#hovered || this.#focused) return;
+    if (!this.isConnected || this.#closing || this.kind !== "success") return;
+    if (this.#hovered || this.#focused) return;
     this.#timer = setTimeout(() => this.close(), successMs);
   }
 
@@ -209,6 +218,9 @@ export class GbToastRegion extends HTMLElement {
   readonly #alert = document.createElement("div");
   readonly #slot = document.createElement("slot");
   readonly #said = new Map<GbToast, HTMLElement>();
+  /** Where each toast was, so it slides to its new place when another comes or goes. */
+  #places = new Map<GbToast, number>();
+  #height = 0;
   #connectedAt = 0;
 
   constructor() {
@@ -251,6 +263,15 @@ export class GbToastRegion extends HTMLElement {
       this.#lift();
       this.scrollTop = this.scrollHeight;
     }
+    const places = new Map(toasts.map((toast) => [toast, toast.offsetTop]));
+    const [height, before] = [this.offsetHeight, this.#height];
+    this.#height = height;
+    for (const [toast, top] of places) {
+      const was = this.#places.get(toast);
+      // From the region's end, which is the edge that stays put.
+      if (was !== undefined) slideUp(toast, height - top - (before - was));
+    }
+    this.#places = places;
     for (const toast of toasts) {
       if (this.#said.has(toast)) continue;
       const line = document.createElement("p");

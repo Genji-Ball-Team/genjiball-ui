@@ -119,15 +119,16 @@ Motion says what just happened: what you pressed, where the choice went, what ar
 | Token          | Value                            | Use                                      |
 | -------------- | -------------------------------- | ---------------------------------------- |
 | press-duration | `0.12s`                          | hover and press on controls              |
-| move-duration  | `0.24s`                          | a marker sliding to the new choice       |
-| enter-duration | `0.32s`                          | content and overlays arriving            |
+| move-duration  | `0.24s`                          | a marker sliding, a dialog or toast in   |
+| enter-duration | `0.32s`                          | content arriving                         |
 | enter-step     | `0.025s`                         | the wait between one row and the next    |
 | draw-duration  | `0.9s`                           | a chart or a progress bar drawing itself |
 | move-ease      | `cubic-bezier(0.2, 0.8, 0.2, 1)` | all of these: fast off, soft landing     |
 
-- **Press:** a button shrinks to 97% while it's held. A primary button also gets the blade slash, in `fg`, across itself.
+- **Press:** everything you can press answers while it's held, on a touch screen too. What has its own box (buttons, chips, form squares) shrinks to 97%. A row gets the `raised` fill, an item in a list on `raised` the `key` fill, and text on its own (nav, tabs, pager, column headers) goes to `fg`. A primary button also gets the blade slash, in `fg`, across itself.
 - **Slide:** in a segmented control, tabs or nav, the marker slides from the old choice to the new one, so the eye follows it.
-- **Enter:** rows that just loaded rise 6px and fade in one after another, the first 12 only, the first time only. Later answers just show.
+- **Enter:** rows that just loaded rise 6px and fade in one after another, the first time only: the first 12 in turn, any others with the twelfth. Where placeholders were showing, all rows fade in on their spot at once, over `press-duration`. Later answers just show, and so does a page you come back to.
+- **Leave:** an overlay fades out over `press-duration`. It's out of the way at once: what's under it can be clicked, and focus is already back.
 - **Draw:** a rating or compare line draws left to right, bars and progress bars grow from their base. When they first come into view, and again when their data changes, never on a resize.
 - **Rank-up:** the one big moment. The old tier's name fills the screen, the blade cuts it in two and the halves slide apart along the cut. The new tier's light opens out of the gap and its name lands, white above the cut and the tier's colour below, like the logo. Then the rating counts up. Only for the player themselves, only when their tier went up, once. Any key or click ends it.
 - Under reduced motion all of it is off, and the end state shows at once.
@@ -180,6 +181,7 @@ Motion says what just happened: what you pressed, where the choice went, what ar
 
 - Inline for anything tied to one control: "Copied ✓" in place of the button text, form errors under their field.
 - Toasts for background events (upload finished, match came in, sync failed): bottom-right on desktop, bottom-centre on phones, floating shadow. More than fit on the screen scroll, the newest in view.
+- When a toast comes or goes, the others slide to their new place.
 - Successes auto-dismiss after ~4s; errors stay until closed, say what happened and what to do, and offer a fix button when there is one ("Retry").
 - Always an icon (✓ / ⚠) plus text, never colour alone. Error and warning use `down`; success uses `up`.
 
@@ -210,7 +212,7 @@ Motion says what just happened: what you pressed, where the choice went, what ar
 
 Tooltips, popovers, menus and dialogs: the things that sit on top of the page for a moment.
 
-- All of them: `raised` fill, 1px `border`, 6px radius, `shadow-float`. They fade in over `press-duration` while moving 4px away from what opened them, and appear at once under reduced motion.
+- All of them: `raised` fill, 1px `border`, 6px radius, `shadow-float`. Tooltips, popovers and menus fade in over `press-duration` while moving 4px away from what opened them, a dialog over `move-duration`. They fade out as Motion says, and come and go at once under reduced motion.
 - Placed below what opened them, lined up with its start edge, or its end edge when only that fits; above it when there's no room below. Always kept 8px inside the window, and they follow it on scroll.
 - **Tooltip:** a few words naming or explaining a control, never anything to click. Shows after ~400ms of hover, straight away on keyboard focus; Escape hides it. The pointer can move onto it without it closing. Not on touch screens, so nothing may be only in a tooltip. An icon-only button still needs its own label.
 - **Popover:** a small box of content or controls (filters, a share link) opened by a button. Click outside or Escape closes it, and focus goes back to the button.
@@ -228,7 +230,7 @@ Tooltips, popovers, menus and dialogs: the things that sit on top of the page fo
 - Errors go below the field in `down` with ⚠ and say how to fix it.
 - **Search box:** a field with the search icon at its start, and a label (shown, or for screen readers when the page heading says what it searches). When suggestions come, they appear in a list below the box with the overlay look, at most 8. In each one, the part that matches is in `fg`, semibold, and the rest is in `soft`. Arrow keys move through the list; Enter opens the item; Escape closes the list, then clears the box. "No one called “x”." when nothing matches. A page with one main search lets `/` focus it, shown as a small key hint inside the box while it's empty and not focused, and never on touch screens.
 - **Segmented control:** one choice out of 2 to 4 short options, all in view (region, a view switch). The options sit in a track with the `panel` fill and a 1px `border`. The chosen one is a lit key: `key` fill, `fg` text and a light top edge, no green bar. Arrow keys move the choice. Use it to change the view of a page; going to another page is tabs or nav.
-- **Chip select:** any number of a handful of short options, all in view (the tiers in a filter). Each option is a chip with a 1px `control-border` and its text in `soft`. A picked one has its border and a 14% fill in its colour, its text in `fg` and a ✓ after the text, so it never rests on colour alone. A tier's colour is its tier's, also shown as a dot before the text; any other option's is green. Use it to narrow a list; one choice out of a few is a segmented control.
+- **Chip select:** any number of a handful of short options, all in view (the tiers in a filter). Each option is a chip with a 1px `control-border` and its text in `soft`. A picked one has its border and a 14% fill in its colour, its text in `fg` and a ✓ before it, so it never rests on colour alone. The ✓ takes the place of the option's mark, so picking one moves nothing. A tier's colour is its tier's, and its mark a dot in it; any other option's is green, and its mark an open ring. Use it to narrow a list; one choice out of a few is a segmented control.
 - **Pager:** "← Previous" and "Next →" as ghost links at the two ends, with "Page 2 of 9" in `muted` between them. Every page has its own URL. At the first or last page, the link that can't go anywhere is hidden but keeps its space, so nothing moves.
 
 ## Progress

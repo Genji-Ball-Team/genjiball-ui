@@ -1,4 +1,4 @@
-import { fadeKeyframes, surfaceStyles } from "./overlay.js";
+import { fadeKeyframes, hiddenStyles, surfaceStyles } from "./overlay.js";
 import { srOnly } from "./visually-hidden.js";
 
 // No shadow root, like the field: the input stays a native element in the page, so it submits with
@@ -17,7 +17,7 @@ gb-search[hide-label] > .gb-search-label {
 .gb-search-box > input {
   inline-size: 100%; min-inline-size: 0; block-size: 36px; margin: 0; padding: 0 10px 0 34px; box-sizing: border-box;
   border: 1px solid var(--control-border); border-radius: var(--r); background: var(--raised); color: var(--fg);
-  font: inherit; font-size: var(--compact-size); appearance: none;
+  font: inherit; font-size: var(--compact-size); appearance: none; transition: border-color var(--press-duration);
 }
 .gb-search-box > input:dir(rtl) { padding: 0 34px 0 10px; }
 gb-search[shortcut] .gb-search-box > input { padding-inline-end: 38px; }
@@ -40,7 +40,7 @@ gb-search .gb-search-box > kbd:empty, gb-search:focus-within .gb-search-box > kb
   ${surfaceStyles} z-index: 1000; max-inline-size: calc(var(--gb-view-width, 100vw) - 16px); overflow: auto; padding: 4px;
   overscroll-behavior: contain; max-block-size: min(60vh, 24rem, max(var(--gb-room, 60vh), 96px));
 }
-.gb-search-popup[hidden] { display: none; }
+.gb-search-popup[hidden] { ${hiddenStyles} }
 .gb-search-popup[aria-busy="true"] > ul { opacity: 0.6; }
 .gb-search-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
 .gb-search-list > :is(a, div) {
@@ -49,6 +49,7 @@ gb-search .gb-search-box > kbd:empty, gb-search:focus-within .gb-search-box > kb
   -webkit-tap-highlight-color: transparent;
 }
 .gb-search-list > :is(a, div):hover { background: var(--line); }
+.gb-search-list > :is(a, div):active { background: var(--key); }
 .gb-search-list > [data-active] { background: var(--line); outline: 2px solid var(--green); outline-offset: -2px; }
 .gb-search-name { flex: 1 1 auto; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .gb-search-name > b { color: var(--fg); font-weight: 650; }
@@ -64,4 +65,4 @@ ${fadeKeyframes}
   .gb-search-box > kbd { display: none; }
   .gb-search-list > :is(a, div) { block-size: 44px; }
 }
-@media (prefers-reduced-motion: reduce) { .gb-search-popup { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { .gb-search-popup { animation: none; transition: none; } .gb-search-box > input { transition: none; } }`;

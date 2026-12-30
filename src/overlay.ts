@@ -156,21 +156,32 @@ export function lower(overlay: HTMLElement): void {
 }
 
 /**
+ * Lets something in the top layer fade as it closes: it stays up there, still showing, until the fade is
+ * over. A browser that can't do that yet takes it away at once.
+ */
+export const fadeOut =
+  "opacity var(--press-duration), display var(--press-duration) allow-discrete, overlay var(--press-duration) allow-discrete";
+
+/**
  * The look every overlay shares (brand.md, Overlays): `raised`, a 1px border, the floating shadow
- * and a quick fade in, moving a little away from what opened it. The popover attribute's own browser styles (centred, a margin, a canvas
+ * and a quick fade in, moving a little away from what opened it, and out again. The popover attribute's own browser styles (centred, a margin, a canvas
  * background) are reset so `follow` can place it.
  */
 export const surfaceStyles = `position: fixed; inset: auto; margin: 0; box-sizing: border-box;
   border: 1px solid var(--border); border-radius: var(--r); background: var(--raised);
-  box-shadow: var(--shadow-float); color: var(--fg); animation: gb-overlay-in var(--press-duration) var(--move-ease);`;
+  box-shadow: var(--shadow-float); color: var(--fg); animation: gb-overlay-in var(--press-duration) var(--move-ease);
+  transition: ${fadeOut};`;
+
+/** On an overlay that `lower` took away: it's gone for everyone but the eye, which sees it fade. */
+export const hiddenStyles = "display: none; opacity: 0; pointer-events: none;";
 
 /** Below its anchor an overlay comes down 4px, above it up (`--gb-from`, set by `follow`). */
 export const fadeKeyframes = `@keyframes gb-overlay-in { from { opacity: 0; translate: 0 var(--gb-from, -4px); } }`;
 
 const panelStyles = `.gb-overlay-panel { ${surfaceStyles} z-index: 1000; max-inline-size: calc(var(--gb-view-width, 100vw) - ${2 * margin}px); max-block-size: calc(var(--gb-view-height, 100vh) - ${2 * margin}px); overflow: auto; overscroll-behavior: contain; }
-.gb-overlay-panel[hidden] { display: none; }
+.gb-overlay-panel[hidden] { ${hiddenStyles} }
 ${fadeKeyframes}
-@media (prefers-reduced-motion: reduce) { .gb-overlay-panel { animation: none; } }`;
+@media (prefers-reduced-motion: reduce) { .gb-overlay-panel { animation: none; transition: none; } }`;
 
 const adoptPanelStyles = lightStyles(panelStyles);
 
