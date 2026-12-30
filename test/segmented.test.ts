@@ -138,3 +138,15 @@ test("the aria-label it set from label goes when label does", () => {
   element.removeAttribute("label");
   expect(element.hasAttribute("aria-label")).toBe(false);
 });
+
+test("disabling the chosen option moves the choice and the tab stop", async () => {
+  const element = document.createElement("gb-segmented") as GbSegmented;
+  element.innerHTML = `<button value="a">A</button><button value="b">B</button>`;
+  document.body.append(element);
+  const [a, b] = element.options as HTMLButtonElement[];
+  if (a) a.disabled = true;
+  await Promise.resolve();
+  expect(element.value).toBe("b");
+  expect(b?.tabIndex).toBe(0);
+  expect(b?.getAttribute("aria-checked")).toBe("true");
+});

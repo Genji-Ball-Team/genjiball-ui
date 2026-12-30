@@ -52,7 +52,7 @@ export class GbSegmented extends HTMLElement {
     this.#observer ??= new MutationObserver(() => {
       this.#sync();
     });
-    this.#observer.observe(this, { childList: true });
+    this.#observer.observe(this, { childList: true, subtree: true, attributeFilter: ["disabled"] });
   }
 
   disconnectedCallback(): void {

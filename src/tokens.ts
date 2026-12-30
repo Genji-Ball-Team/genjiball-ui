@@ -75,6 +75,7 @@ export const tokens = {
   "label-width": "75%",
   "label-tracking": "0.16em",
   // Chips sit between label and the floor; no text anywhere goes under `type-floor`.
+  "touch-input-size": "1rem",
   "chip-size": "0.68rem",
   "title-chip-size": "0.66rem",
   "type-floor": "0.66rem",

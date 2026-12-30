@@ -381,3 +381,57 @@ test("the value attribute doesn't undo typing when the box renders again", () =>
   element.setAttribute("value", "zen");
   expect(element.value).toBe("zen");
 });
+
+test("setting the text drops the old suggestions and a query that's still out", () => {
+  const element = make();
+  typeAnswered(element, "ryu");
+  expect(rows(element)).toHaveLength(3);
+  element.value = "";
+  expect(rows(element)).toHaveLength(0);
+  let late: SearchQuery | undefined;
+  element.addEventListener("query", (event) => (late = detailOf(event)));
+  type(element, "han");
+  element.value = "someone else";
+  expect(element.loading).toBe(false);
+  expect(late?.signal.aborted).toBe(true);
+  late?.answer(players);
+  expect(rows(element)).toHaveLength(0);
+});
+
+test("suggestions stay while the same name is typed on, and go for another", () => {
+  const element = make({ delay: "1000" });
+  type(element, "ry");
+  element.results = players;
+  type(element, "ryu");
+  expect(rows(element)).toHaveLength(3);
+  type(element, "han");
+  expect(rows(element)).toHaveLength(0);
+});
+
+test("taken off the page with a query out, it isn't stuck searching", () => {
+  const element = make();
+  type(element, "ryu");
+  expect(element.loading).toBe(true);
+  element.remove();
+  document.body.append(element);
+  expect(element.loading).toBe(false);
+  const onQuery = vi.fn();
+  element.addEventListener("query", onQuery);
+  element.input.dispatchEvent(new Event("focus"));
+  expect(onQuery).toHaveBeenCalledTimes(1);
+});
+
+test("asks for suggestions while a word is being composed, as Android keyboards always do", () => {
+  const element = make();
+  const onQuery = vi.fn();
+  element.addEventListener("query", onQuery);
+  element.input.value = "ryu";
+  element.input.dispatchEvent(new InputEvent("input", { bubbles: true, isComposing: true }));
+  expect(onQuery).toHaveBeenCalledTimes(1);
+});
+
+test("Tab doesn't stop at each suggestion", () => {
+  const element = make();
+  typeAnswered(element, "ryu");
+  expect(rows(element).every((row) => (row as HTMLElement).tabIndex === -1)).toBe(true);
+});

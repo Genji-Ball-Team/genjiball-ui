@@ -184,7 +184,7 @@ test("Enter is left alone in a textarea, a checkbox, with a modifier, or with a 
   form.append(textarea, checkbox);
   pressEnter(textarea);
   pressEnter(checkbox);
-  pressEnter(input, { shiftKey: true });
+  pressEnter(input, { ctrlKey: true });
   const native = document.createElement("button");
   form.append(native);
   expect(pressEnter(input).defaultPrevented).toBe(false);
@@ -196,4 +196,49 @@ test("a removed button stops listening to its form", () => {
   make({ type: "submit" }, form).remove();
   pressEnter(input);
   expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("Shift+Enter submits too, as natively, so it can't get round a disabled button", () => {
+  const { form, input, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  pressEnter(input, { shiftKey: true });
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  button.disabled = true;
+  expect(pressEnter(input, { shiftKey: true }).defaultPrevented).toBe(true);
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("a click handler that prevents the default keeps the form, by click and by Enter", () => {
+  const { form, input, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  const onClick = vi.fn((event: Event) => event.preventDefault());
+  button.addEventListener("click", onClick);
+  button.click();
+  pressEnter(input);
+  expect(onClick).toHaveBeenCalledTimes(2);
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("still submits when a listener stops the click on its way up", () => {
+  vi.useFakeTimers();
+  const { form, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  form.addEventListener("click", (event) => event.stopPropagation());
+  button.click();
+  vi.runAllTimers();
+  vi.useRealTimers();
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("a disabled fieldset disables it", () => {
+  const { form, input, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  button.formDisabledCallback(true);
+  expect(button.shadowRoot?.querySelector("button")?.disabled).toBe(true);
+  button.click();
+  pressEnter(input);
+  expect(onSubmit).not.toHaveBeenCalled();
+  button.formDisabledCallback(false);
+  button.click();
+  expect(onSubmit).toHaveBeenCalledTimes(1);
 });

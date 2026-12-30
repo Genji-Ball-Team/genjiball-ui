@@ -98,3 +98,17 @@ test("adopts its styles into the document once", () => {
   expect(count).toBeGreaterThan(0);
   expect(document.adoptedStyleSheets).toHaveLength(count);
 });
+
+test("a control that replaces the first one gets the label and the error", async () => {
+  const field = document.createElement("gb-field") as GbField;
+  field.label = "Name";
+  field.append(document.createElement("input"));
+  document.body.append(field);
+  const other = document.createElement("input");
+  field.control?.replaceWith(other);
+  await Promise.resolve();
+  field.error = "Say who";
+  expect(field.control).toBe(other);
+  expect(field.querySelector("label")?.htmlFor).toBe(other.id);
+  expect(other.getAttribute("aria-invalid")).toBe("true");
+});
