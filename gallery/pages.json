@@ -102,5 +102,44 @@
     "modules": ["popover", "button", "field"]
   },
   { "group": "Overlays", "slug": "menus", "title": "Menus", "modules": ["menu", "button"] },
-  { "group": "Overlays", "slug": "dialogs", "title": "Dialogs", "modules": ["dialog", "button"] }
+  { "group": "Overlays", "slug": "dialogs", "title": "Dialogs", "modules": ["dialog", "button"] },
+  {
+    "group": "Tournaments",
+    "slug": "bracket",
+    "title": "Bracket",
+    "modules": ["bracket", "button", "segmented"]
+  },
+  { "group": "Tournaments", "slug": "match", "title": "Match", "modules": ["match"] },
+  {
+    "group": "Tournaments",
+    "slug": "score-entry",
+    "title": "Score entry",
+    "modules": ["score-entry"]
+  },
+  {
+    "group": "Tournaments",
+    "slug": "podium",
+    "title": "Podium and winners",
+    "modules": ["podium"]
+  },
+  { "group": "Tournaments", "slug": "team", "title": "Teams", "modules": ["team", "button"] },
+  { "group": "Tournaments", "slug": "countdown", "title": "Countdown", "modules": ["countdown"] },
+  {
+    "group": "Tournaments",
+    "slug": "tournament",
+    "title": "A whole tournament",
+    "modules": [
+      "bracket",
+      "match",
+      "podium",
+      "team",
+      "countdown",
+      "leaderboard",
+      "segmented",
+      "tabs",
+      "button",
+      "panel",
+      "chip"
+    ]
+  }
 ]

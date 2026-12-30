@@ -17,7 +17,7 @@ rmSync(out, { recursive: true, force: true });
 mkdirSync(out);
 cpSync("dist", `${out}/ui`, { recursive: true });
 cpSync("gallery/gallery.css", `${out}/gallery.css`);
-for (const file of ["favicon.svg", "avatar-example.svg"])
+for (const file of ["favicon.svg", "avatar-example.svg", "tourney-example.js"])
   cpSync(`gallery/${file}`, `${out}/${file}`);
 cpSync("docs/brand-sheet.html", `${out}/brand-sheet.html`);
 

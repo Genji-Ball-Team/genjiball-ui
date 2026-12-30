@@ -512,6 +512,25 @@ import "@genji-ball-team/ui/progress.js"; // registers <gb-progress>
 
 How far something is between two numbers, in a tier's colour (`tier`) or `muted`. `min` is 0 and `max` 1 by default. It fills up when it first comes into view and moves to a new `value` after that. Say the number in text next to it too.
 
+### Tournaments
+
+```ts
+import "@genji-ball-team/ui/bracket.js"; // registers <gb-bracket>
+import { fillBracket, planBracket } from "@genji-ball-team/ui/bracket-plan.js"; // no DOM: for a server too
+
+const bracket = document.querySelector("gb-bracket");
+bracket.sides = [{ id: 1, name: "Kyoryu", seed: 1 }, { id: 2, name: "Ronin", seed: 2 } /* … */];
+bracket.plan = planBracket(12); // double elimination; { format: "single", third: true } for the other
+// A result: set the match's games and winner, and fillBracket moves the sides on.
+bracket.plan = fillBracket(bracket.plan.map((m) => (m.id === 1 ? { ...m, games: [[15, 9]], winner: 0 } : m)));
+```
+
+- `planBracket(entrants)` seeds the sides 1 to `entrants`, gives the byes to the best and says where each winner and loser goes. The matches are plain data, so they can be stored and sent as they are.
+- `<gb-bracket show="winners">` draws one part, `predict` lets the viewer pick winners (`pick` event, `picks`), `full` drops the scrolling for a picture. A page that takes that picture needs a window as wide as the bracket.
+- `<gb-match heading="Grand final">` is one match, large (`match`, `sides`, `split`); `final` makes its winner gold.
+- `<gb-score-entry>` is where staff enter a result (`match`, `sides`, `save` event). It only builds the result: the app checks who may send it.
+- `<gb-podium>` (`places`, `compact` for a list of past winners), `<gb-team size="3">` (`team`) and `<gb-countdown to="2027-01-09T19:00:00Z">`.
+
 ### Rank-up
 
 ```ts

@@ -1,0 +1,124 @@
+import { afterEach, describe, expect, test, vi } from "vitest";
+import { type BracketMatch, type Side, fillBracket, planBracket } from "../src/bracket-plan.js";
+import { GbBracket, type PickDetail } from "../src/bracket.js";
+
+afterEach(() => document.body.replaceChildren());
+
+const sides: Side[] = ["Kyoryu", "Shimada", "Ronin", "Sparrow"].map((name, i) => ({
+  id: i + 1,
+  name,
+  seed: i + 1,
+}));
+const plan = planBracket(4);
+
+function make(attributes: string[] = [], values: Partial<GbBracket> = {}): GbBracket {
+  const element = document.createElement("gb-bracket") as GbBracket;
+  for (const name of attributes) element.toggleAttribute(name, true);
+  Object.assign(element, { sides, plan, ...values });
+  document.body.append(element);
+  return element;
+}
+
+const all = (element: GbBracket, selector: string) => [
+  ...(element.shadowRoot?.querySelectorAll<HTMLElement>(selector) ?? []),
+];
+const texts = (element: GbBracket, selector: string) =>
+  all(element, selector).map((node) => node.textContent);
+const win = (matches: readonly BracketMatch[], id: number, winner: 0 | 1) =>
+  fillBracket(matches.map((match) => (match.id === id ? { ...match, winner } : match)));
+
+describe("gb-bracket", () => {
+  test("a heading a round and a box a match, with where unknown sides come from", () => {
+    const element = make();
+    expect(texts(element, "h3")).toEqual([
+      "Winners semifinals",
+      "Winners final",
+      "Losers round 1",
+      "Losers final",
+      "Grand final",
+    ]);
+    expect(all(element, ".match")).toHaveLength(6);
+    expect(texts(element, ".name").slice(0, 6)).toEqual([
+      "Kyoryu",
+      "Sparrow",
+      "Shimada",
+      "Ronin",
+      "Winner of 1",
+      "Winner of 2",
+    ]);
+  });
+
+  test("show draws one part, still naming matches of the other", () => {
+    const element = make();
+    element.setAttribute("show", "losers");
+    expect(texts(element, "h3")).toEqual(["Losers round 1", "Losers final", "Grand final"]);
+    expect(texts(element, ".name")[0]).toBe("Loser of 1");
+  });
+
+  test("the round's heading says what its matches share, a match what's its own", () => {
+    const timed = plan.map((match) => ({ ...match, bestOf: 3, when: "Sat 20:00" }));
+    const element = make([], { plan: timed });
+    expect(texts(element, ".facts")[0]).toBe("Bo3 · Sat 20:00");
+    expect(texts(element, ".about").join("")).toBe("");
+    element.plan = timed.map((match) => (match.id === 1 ? { ...match, when: "Sat 21:00" } : match));
+    expect(texts(element, ".facts")[0]).toBe("Bo3");
+    expect(texts(element, ".about")[0]).toContain("Sat 21:00");
+  });
+
+  test("the winner of the last match is the champion, and only there gets the cup", () => {
+    let done = plan;
+    for (const { id } of plan) done = win(done, id as number, 0);
+    const element = make([], { plan: done });
+    expect(texts(element, ".side.champion .name")).toEqual(["Kyoryu"]);
+    expect(all(element, "path.champion").length).toBe(2);
+  });
+
+  test("a match with a page is a link that says who plays; a script is no link", () => {
+    const linked = plan.map((match) => ({
+      ...match,
+      href: match.id === 1 ? "/match/1" : "javascript:alert(1)",
+    }));
+    const links = all(make([], { plan: linked }), "a.open");
+    expect(links).toHaveLength(1);
+    expect(links[0]?.getAttribute("aria-label")).toBe("Match 1: Kyoryu against Sparrow");
+  });
+
+  test("predicting: a pick goes on to the next match and is told to the app", () => {
+    const element = make(["predict"]);
+    const picked = vi.fn();
+    element.addEventListener("pick", (event) => {
+      picked((event as CustomEvent<PickDetail>).detail);
+    });
+    all(element, "button.side")[1]?.click();
+    expect(texts(element, ".name")).toContain("Winner of 2");
+    expect(texts(element, ".name").filter((name) => name === "Sparrow")).toHaveLength(2);
+    expect(picked).toHaveBeenCalledWith({ match: 1, side: 4, picks: new Map([[1, 4]]) });
+    expect(all(element, 'button[aria-pressed="true"]')).toHaveLength(1);
+  });
+
+  test("a decided match can't be picked", () => {
+    expect(all(make(["predict"], { plan: win(plan, 1, 0) }), "button.side")).toHaveLength(2);
+  });
+
+  test("picks show as right, wrong or open, never by colour alone", () => {
+    const picks = new Map([
+      [1, 1],
+      [2, 2],
+    ]);
+    const element = make([], { picks, plan: win(plan, 1, 1) });
+    expect(texts(element, ".pick")).toEqual(["✕ Picked Kyoryu", "Picked Shimada"]);
+    element.plan = win(plan, 1, 0);
+    expect(texts(element, ".pick.right")).toEqual(["✓ Picked Kyoryu"]);
+  });
+
+  test("a result that comes in slashes over its match, not the ones already there", () => {
+    const element = make([], { plan: win(plan, 1, 0) });
+    expect(all(element, ".cut")).toHaveLength(0);
+    element.plan = win(win(plan, 1, 0), 2, 0);
+    expect(all(element, ".cut")).toHaveLength(1);
+  });
+
+  test("with no matches it says so", () => {
+    expect(texts(make([], { plan: [] }), ".empty")).toEqual(["No bracket yet."]);
+  });
+});

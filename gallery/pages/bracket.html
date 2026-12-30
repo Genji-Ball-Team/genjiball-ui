@@ -1,0 +1,57 @@
+<section class="g-section">
+  <h2>Played out</h2>
+  <gb-bracket id="finished" label="Winter Cup"></gb-bracket>
+</section>
+<section class="g-section">
+  <h2>Being played</h2>
+  <gb-bracket id="halfway" label="Winter Cup, winners bracket" show="winners"></gb-bracket>
+  <div><gb-button id="result">Enter a result</gb-button></div>
+</section>
+<section class="g-section">
+  <h2>Predictions</h2>
+  <gb-bracket id="predict" label="Your picks" predict></gb-bracket>
+</section>
+<section class="g-section">
+  <h2>Picks after the matches</h2>
+  <gb-bracket id="picked" label="Your picks" show="winners"></gb-bracket>
+</section>
+<section class="g-section">
+  <h2>Single elimination, teams</h2>
+  <gb-bracket id="teams" label="Team Cup"></gb-bracket>
+</section>
+<section class="g-section">
+  <h2>Nothing yet</h2>
+  <gb-bracket></gb-bracket>
+</section>
+
+<script type="module">
+  import {
+    finished,
+    fresh,
+    halfway,
+    players,
+    teams,
+    teamsPlayed,
+  } from "./tourney-example.js";
+  import { fillBracket } from "./ui/bracket-plan.js";
+
+  const set = (id, values) => Object.assign(document.getElementById(id), values);
+  set("finished", { sides: players, plan: finished });
+  const live = set("halfway", { sides: players, plan: halfway });
+  set("teams", { sides: teams, plan: teamsPlayed });
+  const picks = new Map([
+    [1, "p8"],
+    [2, "p5"],
+    [5, "p1"],
+    [6, "p5"],
+    [9, "p1"],
+  ]);
+  set("predict", { sides: players, plan: fresh, picks });
+  set("picked", { sides: players, plan: halfway, picks });
+  document.getElementById("result").addEventListener("click", () => {
+    const next = live.plan.find((match) => match.winner === undefined && !match.sides.includes(null));
+    if (!next) return;
+    const played = { ...next, live: false, winner: 0, games: [[15, 13], [15, 9]] };
+    live.plan = fillBracket(live.plan.map((match) => (match === next ? played : match)));
+  });
+</script>

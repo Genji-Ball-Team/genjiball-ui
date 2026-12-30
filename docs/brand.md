@@ -234,6 +234,20 @@ Tooltips, popovers, menus and dialogs: the things that sit on top of the page fo
 
 - **Progress bar:** how far something is between two numbers (the next tier). 10px tall, in ten steps with the slash's angle between them, on `border`, filled with the tier's colour (or `soft`) that builds up to the tip. The number itself is always in text next to it.
 
+## Tournaments
+
+- **Bracket:** one column a round, winners bracket on top, losers under it, the grand final after both. Each match is a `panel` box with a row a side: seed, name, score. The winner's row is `fg` with its score on `key`, the loser's is `muted`. A side not known yet says where it comes from ("Winner of 3"), so every match has its number next to it.
+  - What a round's matches share (best of three, the time) is said once, in the round's heading, never on each match.
+  - Lines go from each match to the next in `border`, and in `control-border` once it's decided. The champion's way through the bracket is gold: the one place a line is. Pointing at a side lights up its way in `fg`.
+  - Live is the word with a plain dot, and a `soft` edge round the match. It doesn't blink.
+  - A bracket wider than the page scrolls sideways and fades out where there's more. It opens on the first match still to play, or on the final once all are played. It never shrinks to fit.
+  - A result that comes in while you watch plays the slash over its match.
+- **Predictions:** each side of an open match is a button; the picked one gets a green mark and goes on to the next match. After the match, "✓ Picked Ronin" in `up` or "✕ Picked Ronin" in `down` over it. A split between two sides is a bar in `soft` and `border`, with both shares as numbers.
+- **Match:** the two sides face each other with the score between them in the display step, the games under it. A single player has their tier's bar on their edge, as in a leaderboard row. Two regions meet with their names on grey chips, never in a colour.
+- **Podium:** first in the middle, higher, in gold with the cup. Second and third are neutral: no silver or bronze.
+- **Score entry** (staff): asks for the next game until the match is decided, says who wins in words, and can't save a match that isn't decided.
+- **Pictures for Discord** are the same components at their full width, not a design of their own.
+
 ## Empty states
 
 - One `muted` line saying what's missing, plus an optional action ("No matches yet." / "Host a ranked lobby").
