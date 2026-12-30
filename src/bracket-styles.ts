@@ -47,20 +47,22 @@ ${itemStyles(".picker > button", "[aria-current]")}
 .rounds ul { display: grid; gap: 26px; margin: 0; padding: 26px 0 0; }
 .rounds .match { position: relative; inset: auto !important; inline-size: 100%; }
 
-/* Zoomed out until the names are too small to read: a map. Its lines keep their width, and what
-   matters stands out by its fill. */
+/* Zoomed out names keep a size that can be read (bracket-view.ts). Further out it's a map: the names
+   and who won, with lines that keep their width. */
+.out .name { display: block; font-size: max(var(--type-floor), var(--compact-size), var(--type-floor) / var(--zoom)); line-height: 1.2; white-space: nowrap; overflow-wrap: normal; }
 .map { --line-width: calc(1px / var(--zoom)); }
-.map :is(.name, .seed, .score, .number, .about, .round, .mark, .cup) { visibility: hidden; }
-.map .box { border-width: var(--line-width); border-color: var(--control-border); background: var(--raised); }
-.map .waiting .box { border-color: var(--border); background: none; }
-.map .side + .side { border: 0; }
-.map .won { background: var(--soft); }
-.map .won .score { background: none; }
-.map .champion.won { background: var(--gold); }
-.map .is-live .box { border-color: var(--fg); border-width: calc(2px / var(--zoom)); }
+.map :is(.seed, .score, .mark, .cup) { display: none; }
+.map :is(.number, .about, .round, .nobody) { visibility: hidden; }
+.map .name { font-stretch: var(--label-width); }
+.map .side { padding-inline: calc(3px / var(--zoom)) 0; }
+.map .box { border-width: var(--line-width); }
+.map .side + .side { border-width: var(--line-width); }
+.map .waiting .box { border-color: var(--border); }
+.map :is(.won, [aria-pressed="true"]) { background: var(--key); }
+.map .is-live .box { border-color: var(--fg); }
 /* An element, not a shadow: over a zoomed-out row Safari draws the shadow without the row's fill. */
 .map .side.me { box-shadow: none; }
-.map .side.me::before { content: ""; flex: none; align-self: stretch; inline-size: calc(4px / var(--zoom)); margin-inline-start: -10px; background: var(--fg); }
+.map .side.me::before { content: ""; flex: none; align-self: stretch; inline-size: calc(2px / var(--zoom)); margin-inline-start: calc(-3px / var(--zoom)); background: var(--fg); }
 .map .links path { stroke-width: var(--line-width); }
 .map .links path.champion { stroke-width: calc(2px / var(--zoom)); }
 .map .match { cursor: zoom-in; }
@@ -83,8 +85,7 @@ svg.links { position: absolute; inset: 0; overflow: visible; pointer-events: non
 .links.draw path.champion { stroke-dasharray: 1; animation: draw var(--draw-duration) var(--move-ease) backwards; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
-.match { position: absolute; inline-size: ${card.width}px; block-size: ${card.height}px; display: block; }
-.tall .match { block-size: 83px; }
+.match { position: absolute; inline-size: ${card.width}px; block-size: var(--match-height); display: block; }
 .number {
   position: absolute; inset-inline-end: calc(100% + 6px); inset-block-start: 50%; translate: 0 -50%;
   color: var(--muted); font-size: var(--title-chip-size); line-height: 1;

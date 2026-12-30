@@ -134,12 +134,14 @@ export class GbBracket extends HTMLElement {
       this.#view.clear(el("p", "empty", "No bracket yet."));
       return;
     }
-    const layout = layOut(filled, { show: this.#show, height: predict ? pickHeight : card.height });
+    const height = predict ? pickHeight : card.height;
+    const layoutAt = (tall: number) => layOut(filled, { show: this.#show, height: tall });
+    const layout = layoutAt(height);
     const last = lastOf(filled);
     const champion = last ? winnerOf(last) : null;
     const stage = el("div", "stage");
     stage.style.inlineSize = `${layout.width}px`;
-    stage.classList.toggle("tall", predict);
+    stage.style.setProperty("--match-height", `${height}px`);
     stage.style.blockSize = `${layout.height}px`;
     const links = this.#links(layout, filled, champion);
     const rounds = this.#rounds(layout, filled, last);
@@ -149,7 +151,17 @@ export class GbBracket extends HTMLElement {
     const focused = this.#root.activeElement?.getAttribute("data-key");
     this.#traced = undefined;
     const start = this.#start(filled, layout, last);
-    this.#view.fill({ layout, stage, rounds, cards: this.#cards, start });
+    const lines = this.#paths.map(({ element }) => element);
+    this.#view.fill({
+      layout,
+      height,
+      layoutAt,
+      lines,
+      stage,
+      rounds,
+      cards: this.#cards,
+      start,
+    });
     if (focused) this.#refocus(focused);
     this.#scroll.setAttribute("role", "group");
     this.#scroll.setAttribute("aria-label", this.getAttribute("label") ?? "Bracket");

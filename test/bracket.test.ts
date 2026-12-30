@@ -225,6 +225,20 @@ describe("gb-bracket", () => {
       expect(stage().style.transform).toBe("");
     });
 
+    test("zoomed out, matches get taller instead of their names too small to read", () => {
+      wide(360);
+      const element = make([], { plan: planBracket(32) });
+      const tops = () => all(element, ".match").map((match) => Number.parseFloat(match.style.top));
+      const before = tops();
+      to(element, "bracket");
+      const style = all(element, ".stage")[0]?.style;
+      const value = (name: string) => Number.parseFloat(style?.getPropertyValue(name) ?? "");
+      expect(value("--match-height") * value("--zoom")).toBeCloseTo(30);
+      expect(tops()[1]).toBeGreaterThan(before[1] ?? 0);
+      to(element, "rounds");
+      expect(tops()).toEqual(before);
+    });
+
     test("a wider page only gets the zoom, and one it fits in, or a picture, gets nothing", () => {
       const width = wide(700);
       const element = make();

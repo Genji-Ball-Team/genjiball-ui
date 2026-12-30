@@ -242,7 +242,7 @@ Tooltips, popovers, menus and dialogs: the things that sit on top of the page fo
   - Live is the word with a plain dot, and a `soft` edge round the match. It doesn't blink.
   - On a phone it shows one round at a time, each match as wide as the screen, to swipe through or pick by name. The whole bracket is the other view, zoomed out.
   - In a bracket taller than the screen, the round names stay at the top while their matches scroll by.
-  - A bracket wider than the page scrolls sideways and fades out where there's more. It opens on the viewer's own next match, else on what's live, else on the first match still to play, or on the final once all are played. It can be zoomed out to fit. Once names are too small to read it's a map: winners' rows are filled, and a tap goes to that match.
+  - A bracket wider than the page scrolls sideways and fades out where there's more. It opens on the viewer's own next match, else on what's live, else on the first match still to play, or on the final once all are played. It can be zoomed out to fit. However far out, names stay readable: the matches get taller instead, and only the names are left. A tap then goes to that match.
   - The viewer's own rows have a `fg` bar on their edge. A name too long for its row takes a second line.
   - A result that comes in while you watch plays the slash over its match.
 - **Predictions:** each side of an open match is a button; the picked one gets a green mark and goes on to the next match. Over the bracket it says how many are picked, and when a changed pick cleared later ones. After the match, "✓ Picked Ronin" in `up` or "✕ Picked Ronin" in `down` over it. A split between two sides is a bar in `soft` and `border`, with both shares as numbers.

@@ -11,6 +11,12 @@ import { el } from "./tourney-parts.js";
 /** What the view shows: the drawing, and each round's own part of it. */
 export interface Drawing {
   layout: Layout;
+  /** How tall a match is in it. */
+  height: number;
+  /** The same bracket with matches of another height. */
+  layoutAt: (height: number) => Layout;
+  /** The lines, in the order of `layout.links`. */
+  lines: readonly SVGPathElement[];
   /** The bracket itself, `layout` pixels large. */
   stage: HTMLElement;
   /** In the order of `layout.headings`. */
@@ -22,9 +28,11 @@ export interface Drawing {
 
 /** Narrower than this, one round at a time is easier to read than the bracket. */
 const narrowUnder = 640;
-/** Zoomed out further than this, names can't be read: it's a map, and a tap goes there. */
+/** Zoomed out further than this it's a map: only names, and a tap goes there. */
 const mapUnder = 0.5;
 const maxZoom = 1.25;
+/** However far out, a row keeps the height on the screen for a name that can be read. */
+const minRow = 15;
 
 /**
  * How a bracket larger than its box is looked at. On a wide page that's the bracket, scrolled sideways
@@ -46,6 +54,7 @@ export class BracketView {
   #mode: "rounds" | "bracket" | undefined;
   #at = 0;
   #zoom = 1;
+  #height = 0;
   #pinch: { apart: number; zoom: number } | undefined;
   #size: ResizeObserver | undefined;
 
@@ -81,6 +90,7 @@ export class BracketView {
   /** Shows a new drawing, where the last one was looked at. */
   fill(drawing: Drawing): void {
     this.#drawing = drawing;
+    this.#height = drawing.height;
     this.#frame.replaceChildren(drawing.stage);
     this.#heads.fill(drawing.rounds);
     const names = drawing.rounds.map(({ round }, i) => {
@@ -152,9 +162,8 @@ export class BracketView {
   /** In rounds the drawing's own size and zoom don't count. */
   #unzoom(): void {
     this.#zoom = 1;
+    if (this.#drawing) this.#setZoom(1);
     this.#frame.removeAttribute("style");
-    this.#drawing?.stage.style.removeProperty("transform");
-    this.#drawing?.stage.classList.remove("map");
   }
 
   #startRound(): number {
@@ -230,14 +239,33 @@ export class BracketView {
   // ---- The whole bracket
 
   #setZoom(zoom: number): void {
-    const { layout, stage } = this.#drawing as Drawing;
+    const { stage, height } = this.#drawing as Drawing;
     this.#zoom = zoom;
+    const layout = this.#heighten(Math.max(height, (2 * minRow) / zoom));
     this.#frame.style.inlineSize = `${layout.width * zoom}px`;
     this.#frame.style.blockSize = `${layout.height * zoom}px`;
     stage.style.transform = zoom === 1 ? "" : `scale(${zoom})`;
     stage.style.setProperty("--zoom", String(zoom));
+    stage.classList.toggle("out", zoom < 0.8);
     stage.classList.toggle("map", zoom < mapUnder);
     this.#zoomer.textContent = this.#whole ? "Zoom in" : "Zoom out";
+  }
+
+  /** Moves everything to where it goes with matches `height` tall. In place, under the fingers. */
+  #heighten(height: number): Layout {
+    const { layout, layoutAt, stage, cards, rounds, lines } = this.#drawing as Drawing;
+    const next = height === (this.#drawing as Drawing).height ? layout : layoutAt(height);
+    if (height === this.#height) return next;
+    this.#height = height;
+    stage.style.setProperty("--match-height", `${height}px`);
+    stage.style.blockSize = `${next.height}px`;
+    for (const [id, card] of cards) card.style.top = `${next.places.get(id)?.y ?? 0}px`;
+    next.headings.forEach(({ y }, i) => {
+      const heading = rounds[i]?.heading;
+      if (heading) heading.style.top = `${y}px`;
+    });
+    next.links.forEach(({ path }, i) => lines[i]?.setAttribute("d", path));
+    return next;
   }
 
   /** Zooms, then `settle` scrolls to what should be in view, and the bracket grows or shrinks to there. */
@@ -290,12 +318,10 @@ export class BracketView {
     const y = (one.clientY + two.clientY) / 2;
     const { stage } = this.#drawing as Drawing;
     const before = stage.getBoundingClientRect();
-    const old = this.#zoom;
     this.#setZoom(Math.min(maxZoom, Math.max(this.#fit, zoom)));
-    const grown = this.#zoom / old;
     const after = stage.getBoundingClientRect();
-    this.scroll.scrollLeft += after.left + (x - before.left) * grown - x;
-    window.scrollBy(0, after.top + (y - before.top) * grown - y);
+    this.scroll.scrollLeft += after.left + (x - before.left) * (after.width / before.width) - x;
+    window.scrollBy(0, after.top + (y - before.top) * (after.height / before.height) - y);
     this.#moved();
   }
 
