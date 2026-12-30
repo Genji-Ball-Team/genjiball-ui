@@ -22,6 +22,7 @@ const contained: Record<string, RegExp> = {
   "rating-chart.ts": host,
   "compare-chart.ts": host,
   "bar-chart.ts": host,
+  "bracket-styles.ts": /\.rounds h3\.round \{[^}]*position: relative/,
 };
 
 const hiding =

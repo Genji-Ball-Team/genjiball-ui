@@ -33,9 +33,10 @@ export class BracketHeads {
     this.#names.replaceChildren(...this.#rounds.map(({ copy }) => copy));
   }
 
-  /** Shows the names of the rounds that `scroll` has at the top of the screen now. */
-  follow(scroll: HTMLElement): void {
-    const line = this.element.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+  /** Shows the names of the rounds that `scroll`, zoomed by `zoom`, has at the top of the screen now; none at 0. */
+  follow(scroll: HTMLElement, zoom: number): void {
+    const top = this.element.getBoundingClientRect().top - scroll.getBoundingClientRect().top;
+    const line = zoom ? top / zoom : 0;
     let any = false;
     for (const { round, copy } of this.#rounds) {
       copy.hidden = line <= round.y || line >= round.until;
@@ -43,7 +44,7 @@ export class BracketHeads {
     }
     this.#bar.hidden = !any;
     if (!any) return;
-    this.#names.style.transform = `translateX(${-scroll.scrollLeft}px)`;
+    this.#names.style.transform = `translateX(${-scroll.scrollLeft}px) scale(${zoom})`;
     for (const name of ["more-start", "more-end"])
       this.#view.classList.toggle(name, scroll.classList.contains(name));
   }

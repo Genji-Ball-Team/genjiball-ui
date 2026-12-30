@@ -186,4 +186,56 @@ describe("gb-bracket", () => {
     scrolledBy(900);
     expect(shown()).toEqual([]);
   });
+
+  describe("in a box narrower than the bracket", () => {
+    const wide = (width: number) =>
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width);
+    const visible = (element: GbBracket, selector: string) =>
+      all(element, selector).some((node) => !node.closest("[hidden]"));
+    const to = (element: GbBracket, view: string) =>
+      all(element, `gb-segmented button[value="${view}"]`)[0]?.click();
+    afterEach(() => vi.restoreAllMocks());
+
+    test("a phone opens on the round to play, one at a time", () => {
+      wide(360);
+      const element = make([], { plan: win(win(plan, 1, 0), 2, 0) });
+      const rounds = all(element, ".picker button");
+      expect(rounds.map((round) => round.textContent)).toEqual(texts(element, "h3"));
+      const now = rounds.filter((round) => round.hasAttribute("aria-current"));
+      expect(now.map((round) => round.textContent)).toEqual(["Winners final"]);
+      expect(visible(element, ".picker")).toBe(true);
+      expect(visible(element, ".tools gb-button")).toBe(false);
+    });
+
+    test("its other view is the whole bracket, zoomed out, where a tap zooms in and picks nothing", () => {
+      wide(360);
+      const element = make(["predict"]);
+      const picked = vi.fn();
+      element.addEventListener("pick", picked);
+      to(element, "bracket");
+      const stage = () => all(element, ".stage")[0] as HTMLElement;
+      expect(stage().classList.contains("map")).toBe(true);
+      expect(visible(element, ".picker")).toBe(false);
+      all(element, "button.side")[0]?.click();
+      expect(picked).not.toHaveBeenCalled();
+      expect(stage().classList.contains("map")).toBe(false);
+      all(element, "button.side")[0]?.click();
+      expect(picked).toHaveBeenCalledOnce();
+      // The zoom stays through the pick's redraw.
+      expect(stage().style.transform).toBe("");
+    });
+
+    test("a wider page only gets the zoom, and one it fits in, or a picture, gets nothing", () => {
+      const width = wide(700);
+      const element = make();
+      expect(visible(element, "gb-segmented")).toBe(false);
+      const zoom = all(element, ".tools gb-button")[0];
+      expect(zoom?.textContent).toBe("Zoom out");
+      zoom?.click();
+      expect(zoom?.textContent).toBe("Zoom in");
+      expect(visible(make(["full"]), ".tools")).toBe(false);
+      width.mockReturnValue(2000);
+      expect(visible(make(), ".tools")).toBe(false);
+    });
+  });
 });

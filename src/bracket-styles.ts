@@ -1,15 +1,22 @@
 import { headPad } from "./bracket-heads.js";
 import { card } from "./bracket-layout.js";
+import { itemStyles, rowStyles } from "./nav-styles.js";
 import { slashStyles } from "./slash-styles.js";
 import { liveStyles } from "./tourney-parts.js";
+import { srOnly } from "./visually-hidden.js";
 
 /** `<gb-bracket>`'s styles. */
 export const bracketStyles = `:host { display: block; position: relative; isolation: isolate; min-inline-size: 0; font-variant-numeric: tabular-nums; }
 :host([hidden]) { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
+.top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.tools { display: flex; align-items: center; gap: 8px; margin-block-end: 14px; margin-inline-start: auto; }
+.top:has(> .count[hidden]) .tools { flex: 1; justify-content: space-between; }
+.tools gb-button { margin-inline-start: auto; }
+[hidden] { display: none !important; }
 .count { margin: 0 0 14px; color: var(--soft); font-size: var(--compact-size); }
-.count[hidden] { display: none; }
 .scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block-end: 10px; }
+.scroll:not(.rounds) { touch-action: pan-x pan-y; }
 .scroll:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; border-radius: var(--r); }
 /* What's cut off fades out, so it's clear there's more that way. */
 .more-end { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
@@ -24,8 +31,39 @@ export const bracketStyles = `:host { display: block; position: relative; isolat
 .view { padding-block-start: ${headPad}px; overflow: hidden; }
 .names { display: grid; }
 .names .round { position: relative; grid-area: 1 / 1; }
-.heads [hidden] { display: none; }
-.stage { position: relative; }
+.stage { position: relative; transform-origin: 0 0; }
+
+/* A phone: one round at a time, each as wide as the screen, to swipe through. */
+.picker { ${rowStyles} position: sticky; inset-block-start: var(--gb-bracket-top, 0px); z-index: 2; margin-block-end: 8px; background: var(--bg); }
+.picker::-webkit-scrollbar { display: none; }
+${itemStyles(".picker > button", "[aria-current]")}
+.rounds { overflow: auto hidden; scroll-snap-type: x mandatory; scrollbar-width: none; scroll-margin-block-start: calc(var(--gb-bracket-top, 0px) + 56px); padding: 0; }
+.rounds::-webkit-scrollbar { display: none; }
+.rounds .stage { display: flex; align-items: flex-start; inline-size: auto !important; block-size: auto !important; }
+.rounds .links { display: none; }
+.rounds section { flex: 0 0 100%; min-inline-size: 0; display: block; padding: 6px 2px 10px 26px; scroll-snap-align: start; scroll-snap-stop: always; }
+.rounds h3.round { position: relative; inset: auto !important; inline-size: auto; padding: 0; border: 0; }
+.rounds .text { ${srOnly} }
+.rounds ul { display: grid; gap: 26px; margin: 0; padding: 26px 0 0; }
+.rounds .match { position: relative; inset: auto !important; inline-size: 100%; }
+
+/* Zoomed out until the names are too small to read: a map. Its lines keep their width, and what
+   matters stands out by its fill. */
+.map { --line-width: calc(1px / var(--zoom)); }
+.map :is(.name, .seed, .score, .number, .about, .round, .mark, .cup) { visibility: hidden; }
+.map .box { border-width: var(--line-width); border-color: var(--control-border); background: var(--raised); }
+.map .waiting .box { border-color: var(--border); background: none; }
+.map .side + .side { border: 0; }
+.map .won { background: var(--soft); }
+.map .won .score { background: none; }
+.map .champion.won { background: var(--gold); }
+.map .is-live .box { border-color: var(--fg); border-width: calc(2px / var(--zoom)); }
+/* An element, not a shadow: over a zoomed-out row Safari draws the shadow without the row's fill. */
+.map .side.me { box-shadow: none; }
+.map .side.me::before { content: ""; flex: none; align-self: stretch; inline-size: calc(4px / var(--zoom)); margin-inline-start: -10px; background: var(--fg); }
+.map .links path { stroke-width: var(--line-width); }
+.map .links path.champion { stroke-width: calc(2px / var(--zoom)); }
+.map .match { cursor: zoom-in; }
 section { display: contents; }
 ul { display: contents; list-style: none; }
 .round {
@@ -90,6 +128,7 @@ ${liveStyles}
 a.open { position: absolute; inset: 0; border-radius: var(--r); }
 a.open:focus-visible, button.side:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 button.side, a.open { scroll-margin: calc(var(--gb-bracket-top, 0px) + 48px) ${card.gapX}px 8px; }
+.rounds :is(button.side, a.open) { scroll-margin: calc(var(--gb-bracket-top, 0px) + 64px) 0 8px; }
 button.side { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button.side:hover { background: var(--raised); color: var(--fg); }
 button.side:focus-visible { outline-offset: -2px; }
