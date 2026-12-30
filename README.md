@@ -548,6 +548,16 @@ await rankUp({
 
 The big moment: the old tier's name fills the screen, the blade cuts it in two, the new one lands and the rating counts up. Show it to the player themselves, once, only when their tier went up. Any click, Escape or its button ends it, and it resolves then. Leave `from` out for a first tier.
 
+### Tournament win
+
+```ts
+import { champion } from "@genji-ball-team/ui/champion.js"; // registers <gb-champion>
+
+await champion({ name: "Night Shift", tournament: "October Cup", members: ["Kyoryu", "Koi"] });
+```
+
+The other full-screen moment: the bracket draws itself in from both sides and the winner's name lands in the middle, in gold. For everyone who opens the tournament's page, once each, while it's news. It ends as the rank-up does. `members` is for a team.
+
 ### Motion: count-up and the blade slash
 
 ```ts
@@ -572,9 +582,12 @@ delta.value = 24;
 
 - `<gb-count>` is a whole number, formatted ("1,842") and tabular. The first value shows straight away; only a change from one number to another counts, over 0.6s with an ease-out. Screen readers get the new value at once. `plain` leaves out the thousands separator ("1842"). It fires a bubbling `count` event when it starts.
 - `<gb-slash>` is brand.md's blade slash: a thin green line cuts across its content once (0.55s) and fades. It plays when a `<gb-count>` inside it starts counting, or on `play()`. It's a block with the 6px radius; wrap the panel or tile that changed.
+- `slashAcross(row, { gold: true })` from `slash.js` plays it over something that can't sit in a `<gb-slash>`, like a table row. Gold is for something earned: a new record.
 - `<gb-delta>` fades in when its value changes from one number to another, just after the count starts.
 - A primary `<gb-button>` plays the slash across itself when it's pressed.
 - `enter(box)` from `motion.js`: the box's children rise in one after another. Call it once, when a list has loaded.
+- `rearrange(box, change)` for a list that keeps itself up to date: `change` adds, removes or moves the rows, then the new ones rise in and the others slide to their place. Keep the elements of the rows that stay. `rollOver(figure, grew)` after changing a number in one.
+- `moveRow(rows, from, to)`: a row's move since they last looked. It holds the rows where they were and returns the function that lets them slide home.
 - Charts, progress bars and the recent form draw themselves in when they first come into view; the marker of tabs and segmented controls slides to the new choice.
 - To slide the nav's marker from page to page, turn on cross-page view transitions and name it, on one nav a page: `@view-transition { navigation: auto; }` and `.top gb-nav { --gb-marker-name: nav-marker; }`.
 - None of it loops. Under reduced motion, or on a page in the background, the new numbers show at once and nothing moves.

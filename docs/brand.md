@@ -98,7 +98,8 @@
 ## Genji touch
 
 - Logo: keep the current mark, a green ball sliced by one diagonal blade cut (`favicon.svg`).
-- Motion: one signature move, the **blade slash**: a thin green line cutting diagonally across the element (same angle idea as the logo cut), ~0.55s, then fading.
+- Motion: one signature move, the **blade slash**: a thin green line cutting diagonally across the element (same angle idea as the logo cut), ~0.55s, then fading. On a wide, low box (a table row) it runs from corner to corner instead, so it crosses all of it.
+  - In gold when what changed is earned: a new best rating, a new record. Green otherwise.
   - Plays once, only when something just changed in front of you (rating update, rank-up, match result) or when you press a primary button. Never loops, never on page load. Off under reduced motion.
   - Goes with: the number counting up (~0.6s, ease-out) and the delta fading in.
   - The light sweep belongs to the God title only, so titles stay special.
@@ -116,14 +117,14 @@
 
 Motion says what just happened: what you pressed, where the choice went, what arrived. It never decorates a page at rest. Every one plays once, and none of them delays a click or a key.
 
-| Token          | Value                            | Use                                      |
-| -------------- | -------------------------------- | ---------------------------------------- |
-| press-duration | `0.12s`                          | hover and press on controls              |
-| move-duration  | `0.24s`                          | a marker sliding, a dialog or toast in   |
-| enter-duration | `0.32s`                          | content arriving                         |
-| enter-step     | `0.025s`                         | the wait between one row and the next    |
-| draw-duration  | `0.9s`                           | a chart or a progress bar drawing itself |
-| move-ease      | `cubic-bezier(0.2, 0.8, 0.2, 1)` | all of these: fast off, soft landing     |
+| Token          | Value                            | Use                                     |
+| -------------- | -------------------------------- | --------------------------------------- |
+| press-duration | `0.12s`                          | hover and press on controls             |
+| move-duration  | `0.24s`                          | a marker sliding, a dialog or toast in  |
+| enter-duration | `0.32s`                          | content arriving                        |
+| enter-step     | `0.025s`                         | the wait between one row and the next   |
+| draw-duration  | `0.9s`                           | a chart drawing itself, your row moving |
+| move-ease      | `cubic-bezier(0.2, 0.8, 0.2, 1)` | all of these: fast off, soft landing    |
 
 - **Press:** everything you can press answers while it's held, on a touch screen too. What has its own box (buttons, chips, form squares) shrinks to 97%. A row gets the `raised` fill, an item in a list on `raised` the `key` fill, and text on its own (nav, tabs, pager, column headers) goes to `fg`. A primary button also gets the blade slash, in `fg`, across itself.
 - **Slide:** in a segmented control, tabs or nav, the marker slides from the old choice to the new one, so the eye follows it.
@@ -131,6 +132,9 @@ Motion says what just happened: what you pressed, where the choice went, what ar
 - **Leave:** an overlay fades out over `press-duration`. It's out of the way at once: what's under it can be clicked, and focus is already back.
 - **Draw:** a rating or compare line draws left to right, bars and progress bars grow from their base. When they first come into view, and again when their data changes, never on a resize.
 - **Rank-up:** the one big moment. The old tier's name fills the screen, the blade cuts it in two and the halves slide apart along the cut. The new tier's light opens out of the gap and its name lands, white above the cut and the tier's colour below, like the logo. Then the rating counts up. Only for the player themselves, only when their tier went up, once. Any key or click ends it.
+- **Tournament win:** the other full-screen moment. The bracket draws itself in from both sides of the screen to the final, the winner's path in gold, and where the two sides meet the cup and the winner's name land, white above the cut and gold below. For everyone who opens the tournament's page, once each, and only while it's news (7 days).
+- **Your news:** what changed for you since you last looked shows once, on the page it belongs to, when you see it. Your row in a match you just played: the rating counts from before the match to after it, with one slash. Your row on the leaderboard: it slides from the place it had to the one it has (`draw-duration`), the rows it passed make room, and its place counts along. A record broken since your last visit counts up from the old one with a gold slash. A first visit has no before, so nothing plays.
+- **Live rows:** in a list that keeps itself up to date, a new row rises in, the others slide to make room, and a figure that changed rolls over, up when it grew.
 - Under reduced motion all of it is off, and the end state shows at once.
 
 ## Voice

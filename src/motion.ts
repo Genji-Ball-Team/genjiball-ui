@@ -88,6 +88,76 @@ export function slideUp(element: Element, by: number): void {
   });
 }
 
+/**
+ * Changes a list that's on screen (brand.md, Motion, Live rows): `change` adds, removes and moves
+ * `box`'s children, then the ones that stayed slide to their new place and the new ones rise in.
+ */
+export function rearrange(box: Element, change: () => void): void {
+  const tops = () => new Map([...box.children].map((row) => [row, placeIn(box, row)]));
+  const before = tops();
+  change();
+  if (!motionAllowed()) return;
+  for (const [row, top] of tops()) {
+    const was = before.get(row);
+    if (was !== undefined) slideUp(row, was - top);
+    else if (canAnimate(row)) row.animate([{ opacity: 0, translate: "0 12px" }, {}], entering());
+  }
+}
+
+/** A figure that just changed rolls over: from below when it grew, from above when it shrank. */
+export function rollOver(figure: Element, grew: boolean): void {
+  if (!canAnimate(figure) || !motionAllowed()) return;
+  figure.animate([{ opacity: 0, translate: `0 ${grew ? "" : "-"}0.5em` }, {}], entering());
+}
+
+/**
+ * A row's move since they last looked (brand.md, Motion, Your news). `rows` are in their order now;
+ * the one at `to` came from `from`. It holds every row where it was, and returns the function that
+ * lets them slide home, or undefined where nothing moves.
+ */
+export function moveRow(rows: Element[], from: number, to: number): (() => void) | undefined {
+  const moved = rows[to];
+  if (from === to || !moved || !rows[from] || !canAnimate(moved) || !motionAllowed()) return;
+  const tops = rows.map((row) => row.getBoundingClientRect().top);
+  const step = from > to ? 1 : -1;
+  const slides: Animation[] = [];
+  const slide = (at: number, was: number) => {
+    const by = Number(tops[was]) - Number(tops[at]);
+    // The one that moved passes over the others.
+    const zIndex = at === to ? 2 : 1;
+    const row = rows[at];
+    if (!row) return;
+    slides.push(
+      row.animate(
+        [
+          { translate: `0 ${by}px`, zIndex },
+          { translate: "0 0", zIndex },
+        ],
+        { duration: durationMs(tokens["draw-duration"]), easing: moveCurve, fill: "backwards" },
+      ),
+    );
+  };
+  slide(to, from);
+  // The ones it passed were each one place nearer to where it's now.
+  for (let at = to + step; at !== from + step; at += step) slide(at, at - step);
+  for (const each of slides) each.pause();
+  return () => {
+    for (const each of slides) each.play();
+  };
+}
+
+// Off gently and landing softly: a long way at `move-ease` is over before the eye has found the row.
+const moveCurve = "cubic-bezier(0.6, 0, 0.15, 1)";
+
+const entering = (): KeyframeAnimationOptions => ({
+  duration: durationMs(tokens["enter-duration"]),
+  easing: tokens["move-ease"],
+});
+
+/** Where `row` is within `box`: scrolling in between doesn't count as moving. */
+const placeIn = (box: Element, row: Element): number =>
+  row.getBoundingClientRect().top - box.getBoundingClientRect().top;
+
 /** A fifth of it is on screen, or, for something far taller than the screen, half a screen of it. */
 const seenEnough = (entry: IntersectionObserverEntry): boolean =>
   entry.isIntersecting &&

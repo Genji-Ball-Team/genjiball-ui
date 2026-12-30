@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import type { GbCount } from "../src/count.js";
 import "../src/count.js";
 import type { GbSlash } from "../src/slash.js";
-import "../src/slash.js";
+import { slashAcross } from "../src/slash.js";
 
 let reduced = false;
 
@@ -75,4 +75,33 @@ test("plays once at the slash tokens, never loops, never glows", () => {
 
 test("colours come from tokens", () => {
   expect(css(make())).not.toMatch(/#[0-9a-f]{3,8}\b|oklch\(|rgb\(/i);
+});
+
+test("on a wide, low box it runs corner to corner, never steeper than the logo's cut", () => {
+  const angleOf = (width: number, height: number) => {
+    const element = make();
+    vi.spyOn(element, "offsetWidth", "get").mockReturnValue(width);
+    vi.spyOn(element, "offsetHeight", "get").mockReturnValue(height);
+    element.play();
+    return element.style.getPropertyValue("--gb-slash-angle");
+  };
+  expect(angleOf(860, 44)).toBe("2.9deg");
+  expect(angleOf(200, 160)).toBe("14deg");
+});
+
+test("slashAcross lies over its target, gold when asked, and is gone when it's done", () => {
+  vi.useFakeTimers();
+  const row = document.createElement("div");
+  row.getBoundingClientRect = () => new DOMRect(20, 100, 800, 40);
+  slashAcross(row, { gold: true });
+  const cut = document.querySelector("gb-slash") as GbSlash;
+  expect([cut.style.left, cut.style.top, cut.style.width]).toEqual(["20px", "100px", "800px"]);
+  expect(cut.style.getPropertyValue("--gb-slash")).toBe("var(--gold)");
+  expect(line(cut)?.classList.contains("play")).toBe(true);
+  vi.advanceTimersByTime(700);
+  expect(document.querySelector("gb-slash")).toBeNull();
+  vi.useRealTimers();
+  reduced = true;
+  slashAcross(row);
+  expect(document.querySelector("gb-slash")).toBeNull();
 });

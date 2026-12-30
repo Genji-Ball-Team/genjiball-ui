@@ -1,6 +1,7 @@
 import { defineElement } from "./define.js";
-import { playClass } from "./motion.js";
+import { durationMs, motionAllowed, playClass } from "./motion.js";
 import { slashStyles } from "./slash-styles.js";
+import { tokens } from "./tokens.js";
 
 const styles = `:host { display: block; position: relative; border-radius: var(--r); }
 :host([hidden]) { display: none; }
@@ -37,8 +38,37 @@ export class GbSlash extends HTMLElement {
 
   /** Plays the slash once, restarting it if it's still playing. */
   play(): void {
+    this.style.setProperty("--gb-slash-angle", `${cutAngle(this)}deg`);
     playClass(this.#line, "play");
   }
+}
+
+/** The logo cut's angle, or corner to corner where the box is too wide and low for it to cross. */
+function cutAngle({ offsetWidth, offsetHeight }: HTMLElement): number {
+  const corners = (Math.atan2(offsetHeight, offsetWidth) * 180) / Math.PI;
+  return corners > 0 ? Math.min(14, Math.round(corners * 10) / 10) : 14;
+}
+
+/**
+ * The slash once across something that can't sit in a `<gb-slash>`, like a table row: it lies over
+ * `target` while it plays, then it's gone. `gold` when what changed is earned: a new record.
+ */
+export function slashAcross(target: Element, { gold = false } = {}): void {
+  const { left, top, width, height } = target.getBoundingClientRect();
+  if (!motionAllowed() || !width) return;
+  const cut = document.createElement("gb-slash") as GbSlash;
+  Object.assign(cut.style, {
+    position: "absolute",
+    left: `${left + window.scrollX}px`,
+    top: `${top + window.scrollY}px`,
+    width: `${width}px`,
+    height: `${height}px`,
+    pointerEvents: "none",
+  });
+  if (gold) cut.style.setProperty("--gb-slash", "var(--gold)");
+  document.body.append(cut);
+  cut.play();
+  setTimeout(() => cut.remove(), durationMs(tokens["slash-duration"]) + 50);
 }
 
 defineElement("gb-slash", GbSlash);
