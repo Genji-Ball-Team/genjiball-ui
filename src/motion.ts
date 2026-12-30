@@ -16,7 +16,7 @@ export function durationMs(token: string): number {
   return token.trim().endsWith("ms") ? value : value * 1000;
 }
 
-/** Rows that rise in one after another; the rest come in with the last of them. */
+/** Rows that rise in one after another; the rest just show. */
 const enterRows = 12;
 
 /**
@@ -26,11 +26,11 @@ const enterRows = 12;
  */
 export function enter(box: Element): void {
   if (!motionAllowed()) return;
-  [...box.children].forEach((row, index) => {
+  [...box.children].slice(0, enterRows).forEach((row, index) => {
     if (!canAnimate(row)) return;
     row.animate([{ opacity: 0, translate: "0 6px" }, {}], {
       duration: durationMs(tokens["enter-duration"]),
-      delay: Math.min(index, enterRows) * durationMs(tokens["enter-step"]),
+      delay: index * durationMs(tokens["enter-step"]),
       easing: tokens["move-ease"],
       fill: "backwards",
     });

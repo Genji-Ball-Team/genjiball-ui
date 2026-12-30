@@ -126,7 +126,7 @@ export function planBracket(
   entrants: number,
   options: { format?: "single" | "double"; third?: boolean; decider?: boolean } = {},
 ): BracketMatch[] {
-  if (entrants < 2) return [];
+  if (!Number.isInteger(entrants) || entrants < 2) return [];
   const plan = new Plan();
   const size = 2 ** Math.ceil(Math.log2(entrants));
   let winners: Source[] = seedOrder(size).map((seed) => (seed <= entrants ? { seed } : null));
@@ -174,37 +174,49 @@ export function winnerOf(match: BracketMatch, picks?: Picks): Id | null {
   return pick !== undefined && match.sides.includes(pick) ? pick : null;
 }
 
-/** The matches with every side filled in that the results, and the picks, decide. */
+/**
+ * The matches with every side filled in that the results, and the picks, decide. A side that comes
+ * from another match is always worked out again, so a corrected or withdrawn result moves the right
+ * one on. A later match that was already decided between other sides loses its result: it has to be
+ * played, or entered, again.
+ */
 export function fillBracket(matches: readonly BracketMatch[], picks?: Picks): BracketMatch[] {
   const given = new Map(matches.map((match) => [match.id, match]));
   const filled = new Map<Id, BracketMatch>();
 
-  const from = (feed: Feed | null): Id | null => {
+  const sideOf = (match: BracketMatch, at: 0 | 1): Id | null => {
+    const feed = match.from[at];
     const source = feed && given.get(feed.match);
-    if (!source) return null;
-    const match = fill(source);
-    const winner = winnerOf(match, picks);
+    if (!source) return match.sides[at];
+    const played = fill(source);
+    const winner = winnerOf(played, picks);
     if (winner === null || feed.take === "winner") return winner;
-    return match.sides[0] === winner ? match.sides[1] : match.sides[0];
+    return played.sides[0] === winner ? played.sides[1] : played.sides[0];
   };
   function fill(match: BracketMatch): BracketMatch {
     const known = filled.get(match.id);
     if (known) return known;
     // Held while its own sides are looked up, so a bracket that feeds itself can't loop.
     filled.set(match.id, match);
-    const sides: [Id | null, Id | null] = [
-      match.sides[0] ?? from(match.from[0]),
-      match.sides[1] ?? from(match.from[1]),
-    ];
+    let sides: [Id | null, Id | null] = [sideOf(match, 0), sideOf(match, 1)];
     // The grand final isn't played again when the winners bracket's side won it.
-    const settled = match.decider && match.winner === undefined && sides[0] !== null;
-    const first = settled && match.from[0] ? filled.get(match.from[0].match) : undefined;
-    const needless = first !== undefined && winnerOf(first, picks) === first.sides[0];
-    const made: BracketMatch = { ...match, sides: needless ? [null, null] : sides };
+    const first = match.decider && match.from[0] ? filled.get(match.from[0].match) : undefined;
+    if (first && winnerOf(first, picks) === first.sides[0]) sides = [null, null];
+    const changed = match.sides.some((side, at) => side !== null && side !== sides[at]);
+    const made: BracketMatch = { ...(changed ? withoutResult(match) : match), sides };
     filled.set(match.id, made);
     return made;
   }
   return matches.map(fill);
+}
+
+function withoutResult(match: BracketMatch): BracketMatch {
+  const open = { ...match };
+  delete open.games;
+  delete open.winner;
+  delete open.forfeit;
+  delete open.live;
+  return open;
 }
 
 /** `picks` with `side` winning `match`, without the later picks that can't happen any more. */
@@ -218,9 +230,10 @@ export function pickWinner(
   // Each pass can take away a pick the next match relied on.
   for (let gone = true; gone;) {
     gone = false;
-    for (const { id, sides } of fillBracket(matches, next)) {
+    for (const { id, sides, winner } of fillBracket(matches, next)) {
       const pick = next.get(id);
-      if (pick === undefined || sides.includes(pick)) continue;
+      // A decided match keeps its pick, right or wrong.
+      if (pick === undefined || winner !== undefined || sides.includes(pick)) continue;
       next.delete(id);
       gone = true;
     }
@@ -228,12 +241,13 @@ export function pickWinner(
   return next;
 }
 
-/** What each side has: games won in a series, points in a single game, "FF" for a forfeit. */
+/** What each side has: games won in a series, points in a single game, "FF" for a forfeit, "W" and "L" without a score. */
 export function scoreOf(match: BracketMatch): [string, string] {
   const games = match.games ?? [];
   if (match.forfeit && match.winner !== undefined)
     return match.winner === 0 ? ["W", "FF"] : ["FF", "W"];
   const [only] = games;
+  if (!only && match.winner !== undefined) return match.winner === 0 ? ["W", "L"] : ["L", "W"];
   if (!only) return ["", ""];
   if (games.length === 1 && (match.bestOf ?? 1) === 1) return [String(only[0]), String(only[1])];
   const won = (side: 0 | 1) =>

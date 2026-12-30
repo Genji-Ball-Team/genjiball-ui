@@ -18,11 +18,15 @@ export function tierRules(selector: (tier: Tier) => string, property: string): s
   return tiers.map((tier) => `${selector(tier)} { ${property}: var(--t-${tier}); }`).join("\n");
 }
 
+/** Muted text on a wash: a little lighter, since the light takes away from its contrast. */
+export const washedMuted = "color-mix(in oklab, var(--soft) 84%, var(--bg))";
+
 /**
  * For any element with `data-tier="champion"`: `--tier` is that tier's colour, and `.gb-wash` lays a
  * faint light of it over the element's start (brand.md, Rank tiers).
  */
 export const tierStyles = `${tierRules((tier) => `[data-tier="${tier}"]`, "--tier")}
 .gb-wash[data-tier] {
+  --muted: ${washedMuted};
   background-image: linear-gradient(100deg, color-mix(in oklab, var(--tier) var(--gb-wash, 9%), transparent), transparent 62%);
 }`;

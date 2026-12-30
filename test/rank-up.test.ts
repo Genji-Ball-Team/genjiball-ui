@@ -51,3 +51,16 @@ test("under reduced motion nothing plays", () => {
   void rankUp({ from, to });
   expect(dialogOf().classList.contains("play")).toBe(false);
 });
+
+test("any key ends it, but not one held down from before, nor a shortcut", async () => {
+  const press = (init: KeyboardEventInit) =>
+    dialogOf().dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, ...init }));
+  const done = rankUp({ from, to });
+  press({ key: "Enter", repeat: true });
+  press({ key: "s", metaKey: true });
+  press({ key: "Shift" });
+  expect(dialogOf().open).toBe(true);
+  press({ key: "x" });
+  await done;
+  expect(document.querySelector("gb-rank-up")).toBeNull();
+});

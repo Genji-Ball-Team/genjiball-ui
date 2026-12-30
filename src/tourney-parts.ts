@@ -17,13 +17,6 @@ export function el<K extends keyof HTMLElementTagNameMap>(
   return element;
 }
 
-/** The styles, then what a component's shadow root starts with. */
-export function styleOf(css: string): HTMLStyleElement {
-  const style = document.createElement("style");
-  style.textContent = css;
-  return style;
-}
-
 /** `href` when it's a web page; anything else, `javascript:` say, is no link. */
 export function safeHref(href: string | undefined): string | undefined {
   if (!href) return undefined;

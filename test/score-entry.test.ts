@@ -108,3 +108,33 @@ test("a saved result comes back to be corrected", () => {
   expect(boxes().map((box) => box.value)).toEqual(["3", "15", "4", "15"]);
   expect(status()).toBe("Ronin wins 2–0");
 });
+
+test("nothing can be saved before both sides are known", () => {
+  element.match = { ...plain, sides: [1, null] };
+  type(0, 15);
+  type(1, 8);
+  submit();
+  root().querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+  submit();
+  expect(saved).not.toHaveBeenCalled();
+  expect(status()).toBe("⚠ It isn't known yet who plays.");
+});
+
+test("giving up doesn't throw away games with a score missing", () => {
+  for (const [at, points] of [15, 9, 9, 15, 15, 3].entries()) type(at, points);
+  type(1, "");
+  root().querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+  expect(status()).toBe("⚠ Game 1 misses a score.");
+  submit();
+  expect(saved).not.toHaveBeenCalled();
+});
+
+test("new names keep what's typed in; no match shows no form", () => {
+  type(0, 15);
+  element.sides = [{ id: 1, name: "Kyoryu II" }, ...sides.slice(1)];
+  expect(boxes()[0]?.value).toBe("15");
+  expect(boxes()[0]?.getAttribute("aria-label")).toBe("Game 1, Kyoryu II");
+  element.match = undefined;
+  expect(root().querySelector("form")?.hidden).toBe(true);
+  expect(boxes()).toHaveLength(0);
+});

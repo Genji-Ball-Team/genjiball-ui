@@ -70,6 +70,7 @@ export function layOut(
   const shown = matches.filter(
     (match) => !hidden[show].includes(match.part) && (!match.decider || match.sides[0] !== null),
   );
+  if (!shown.length) return { width: 0, height: 0, places: new Map(), headings: [], links: [] };
   const double = matches.some((match) => match.part === "final");
   const places = new Map<Id, Place>();
   const headings: Heading[] = [];
@@ -98,6 +99,7 @@ export function layOut(
     const x = card.gutter + columns++ * column;
     places.set(id, { x, y: level });
     headings.push({ x, y: 0, text: roundName("final", round, 2, double), matches: [id] });
+    top = Math.max(top, level + step);
   }
   for (const { id } of shown.filter(({ part }) => part === "third")) {
     const x = card.gutter + (columns - 1) * column;

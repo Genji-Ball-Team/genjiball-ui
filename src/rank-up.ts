@@ -93,12 +93,13 @@ export interface RankUpOptions {
 
 /**
  * `<gb-rank-up>`: the moment a player reaches a new tier (brand.md, Motion), over the whole page.
- * Made by {@link rankUp}. It's a modal dialog: Escape, a click anywhere or its button ends it, at any
+ * Made by {@link rankUp}. It's a modal dialog: any key, a click anywhere or its button ends it, at any
  * point, and focus goes back to where it was. Under reduced motion it just shows the new tier.
  */
 export class GbRankUp extends HTMLElement {
   readonly #root = this.attachShadow({ mode: "open" });
   readonly #dialog = document.createElement("dialog");
+  #counting: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     super();
@@ -107,7 +108,13 @@ export class GbRankUp extends HTMLElement {
     this.#root.append(style, this.#dialog);
     this.#dialog.setAttribute("aria-labelledby", "title reached");
     this.#dialog.addEventListener("click", () => this.#dialog.close());
+    // A key held down from before, or a shortcut (a screenshot), doesn't end it.
+    this.#dialog.addEventListener("keydown", (event) => {
+      const shortcut = event.ctrlKey || event.metaKey || event.altKey || event.key === "Shift";
+      if (!event.repeat && !shortcut) this.#dialog.close();
+    });
     this.#dialog.addEventListener("close", () => {
+      clearTimeout(this.#counting);
       this.remove();
       this.dispatchEvent(new Event("close"));
     });
@@ -149,7 +156,8 @@ export class GbRankUp extends HTMLElement {
     this.#dialog.replaceChildren(element("div", "light"), title, stage, number, done);
     this.#dialog.showModal();
     done.focus();
-    if (rating) setTimeout(() => (count.value = rating.to), play ? countAfterMs : 0);
+    if (rating)
+      this.#counting = setTimeout(() => (count.value = rating.to), play ? countAfterMs : 0);
   }
 }
 

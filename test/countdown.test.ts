@@ -21,6 +21,9 @@ function make(seconds: number): GbCountdown {
 test.each([
   [187_200, "2 d 4 h"],
   [11_520, "3 h 12 min"],
+  [3660, "1 h 1 min"],
+  [3659.5, "1 h 1 min"],
+  [3600, "1 h 0 min"],
   [3599, "59:59"],
   [65, "1:05"],
   [1, "0:01"],

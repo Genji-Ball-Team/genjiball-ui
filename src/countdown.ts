@@ -1,5 +1,4 @@
 import { defineElement, upgradeProperties } from "./define.js";
-import { styleOf } from "./tourney-parts.js";
 
 const styles = `:host { display: inline; font-variant-numeric: tabular-nums; white-space: nowrap; }
 :host([hidden]) { display: none; }`;
@@ -11,8 +10,10 @@ const day = 24 * hour;
 
 /** "2 d 4 h", "3 h 12 min", "12:05" in the last hour. */
 export function timeLeft(ms: number): string {
-  if (ms >= day) return `${Math.floor(ms / day)} d ${Math.floor((ms % day) / hour)} h`;
-  if (ms >= hour) return `${Math.floor(ms / hour)} h ${Math.floor((ms % hour) / minute)} min`;
+  // Minutes and seconds are rounded up, so each shows until the next one starts.
+  const up = Math.ceil(ms / minute) * minute;
+  if (ms >= day) return `${Math.floor(up / day)} d ${Math.floor((up % day) / hour)} h`;
+  if (ms >= hour) return `${Math.floor(up / hour)} h ${Math.floor((up % hour) / minute)} min`;
   const seconds = Math.ceil(ms / second);
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
@@ -33,7 +34,9 @@ export class GbCountdown extends HTMLElement {
 
   constructor() {
     super();
-    this.#root.append(styleOf(styles), this.#text);
+    const style = document.createElement("style");
+    style.textContent = styles;
+    this.#root.append(style, this.#text);
     upgradeProperties(this, ["to"]);
   }
 

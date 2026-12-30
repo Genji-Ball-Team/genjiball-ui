@@ -118,6 +118,22 @@ describe("gb-bracket", () => {
     expect(all(element, ".cut")).toHaveLength(1);
   });
 
+  test("a refresh keeps the focus on the match", () => {
+    const linked = plan.map((match) => ({ ...match, href: `/match/${match.id}` }));
+    const element = make([], { plan: linked });
+    const focused = () => element.shadowRoot?.activeElement?.getAttribute("data-key");
+    all(element, "a.open")[1]?.focus();
+    element.plan = [...linked];
+    expect(focused()).toBe("2:open");
+  });
+
+  test("a pick that had the focus leaves it in the bracket once it's decided", () => {
+    const mine = make(["predict"]);
+    all(mine, "button.side")[0]?.focus();
+    mine.plan = win(plan, 1, 0);
+    expect(mine.shadowRoot?.activeElement).toBe(all(mine, ".scroll")[0]);
+  });
+
   test("with no matches it says so", () => {
     expect(texts(make([], { plan: [] }), ".empty")).toEqual(["No bracket yet."]);
   });

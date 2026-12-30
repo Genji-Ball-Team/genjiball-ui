@@ -1,6 +1,6 @@
 import type { Side } from "./bracket-plan.js";
 import { defineElement, upgradeProperties } from "./define.js";
-import { cup, el, nameOf, styleOf } from "./tourney-parts.js";
+import { cup, el, nameOf } from "./tourney-parts.js";
 
 const styles = `:host { display: block; container-type: inline-size; }
 :host([hidden]) { display: none; }
@@ -11,14 +11,14 @@ li { display: grid; gap: 12px; min-inline-size: 0; text-align: center; }
 li:nth-child(1) { order: 2; }
 li:nth-child(2) { order: 1; }
 li:nth-child(3) { order: 3; }
-.who { display: grid; justify-items: center; gap: 3px; min-inline-size: 0; padding-inline: 4px; }
+.who { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 3px; min-inline-size: 0; padding-inline: 4px; }
 .name {
   max-inline-size: 100%; color: var(--fg); font-size: var(--title-size); font-weight: var(--title-weight); font-stretch: var(--title-width);
   line-height: 1.15; overflow-wrap: anywhere; text-decoration: none;
 }
 a.name:hover { text-decoration: underline; text-underline-offset: 0.18em; }
 a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 2px; }
-.players { color: var(--muted); font-size: var(--small-size); line-height: 1.35; }
+.players { max-inline-size: 100%; overflow-wrap: anywhere; color: var(--muted); font-size: var(--small-size); line-height: 1.35; }
 .step {
   display: grid; justify-content: center; align-content: start; padding-block-start: 10px; block-size: 56px;
   border: 1px solid var(--line); border-block-end: 0; border-radius: var(--r) var(--r) 0 0; background: linear-gradient(var(--raised), var(--panel));
@@ -56,7 +56,9 @@ export class GbPodium extends HTMLElement {
 
   constructor() {
     super();
-    this.#root.append(styleOf(styles), this.#body);
+    const style = document.createElement("style");
+    style.textContent = styles;
+    this.#root.append(style, this.#body);
     upgradeProperties(this, ["places"]);
   }
 

@@ -1,6 +1,6 @@
 import type { Side } from "./bracket-plan.js";
 import { defineElement, upgradeProperties } from "./define.js";
-import { chip, el, nameOf, styleOf, tierName } from "./tourney-parts.js";
+import { chip, el, nameOf, tierName } from "./tourney-parts.js";
 
 const styles = `:host { display: block; border: 1px solid var(--line); border-radius: var(--r); background: var(--panel); overflow: hidden; }
 :host([hidden]) { display: none; }
@@ -20,6 +20,9 @@ li + li { border-block-start: 1px solid var(--line); }
 .open { justify-content: flex-start; }
 ::slotted(*) { margin: 10px 14px; }`;
 
+/** More open spots than this is a mistake in the page, not a team. */
+const largest = 20;
+
 /**
  * `<gb-team size="3">`: a team with its players (brand.md, Tournaments). Set `team` to the side.
  *
@@ -35,7 +38,9 @@ export class GbTeam extends HTMLElement {
 
   constructor() {
     super();
-    this.#root.append(styleOf(styles), this.#body, el("slot"));
+    const style = document.createElement("style");
+    style.textContent = styles;
+    this.#root.append(style, this.#body, el("slot"));
     upgradeProperties(this, ["team"]);
   }
 
@@ -56,9 +61,19 @@ export class GbTeam extends HTMLElement {
     this.#render();
   }
 
+  /** The players of a full team, at most {@link largest}: anything else that isn't a count is none. */
+  get #size(): number {
+    const size = Number(this.getAttribute("size"));
+    return Number.isInteger(size) ? Math.min(size, largest) : 0;
+  }
+
   #render(): void {
     const team = this.#team;
-    if (!this.isConnected || !team) return;
+    if (!this.isConnected) return;
+    if (!team) {
+      this.#body.replaceChildren();
+      return;
+    }
     const members = team.members ?? [];
     const players = members.map((member) =>
       el(
@@ -68,7 +83,7 @@ export class GbTeam extends HTMLElement {
         member.tier ? chip(tierName(member.tier), member.tier) : null,
       ),
     );
-    const open = Math.max(0, (Number(this.getAttribute("size")) || 0) - members.length);
+    const open = Math.max(0, this.#size - members.length);
     for (let i = 0; i < open; i++) players.push(el("li", "open", "Open spot"));
     const seed = team.seed === undefined ? null : el("span", "seed", `Seed ${team.seed}`);
     const region = team.region ? chip(team.region) : null;

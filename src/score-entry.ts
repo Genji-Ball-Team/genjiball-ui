@@ -1,12 +1,13 @@
 import { type BracketMatch, type Side, seriesWinner } from "./bracket-plan.js";
 import "./button.js";
 import { defineElement, upgradeProperties } from "./define.js";
-import { byId, el, styleOf } from "./tourney-parts.js";
+import { byId, el } from "./tourney-parts.js";
 
 const styles = `:host { display: block; max-inline-size: 420px; font-variant-numeric: tabular-nums; }
 :host([hidden]) { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
 form { display: grid; gap: 14px; }
+form[hidden] { display: none; }
 .grid { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 10px; }
 .head { align-self: end; min-inline-size: 0; font-size: var(--compact-size); font-weight: 650; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
 .head.won { color: var(--up); }
@@ -22,7 +23,7 @@ input.more { background: var(--key); }
 [aria-invalid="true"] { border-color: var(--down); }
 fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0; padding: 12px 0 0; border: 0; border-block-start: 1px solid var(--line); font-size: var(--compact-size); }
 legend { float: inline-start; padding: 0; color: var(--muted); font-size: var(--small-size); }
-label { display: inline-flex; align-items: center; gap: 7px; min-block-size: 28px; cursor: pointer; }
+label { display: inline-flex; min-inline-size: 0; overflow-wrap: anywhere; align-items: center; gap: 7px; min-block-size: 28px; cursor: pointer; }
 input[type="checkbox"] { flex: none; appearance: none; inline-size: 18px; block-size: 18px; padding: 0; border-radius: var(--r-chip); cursor: pointer; }
 input[type="checkbox"]:checked { border: 5px solid var(--green); background: var(--bg); }
 footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -77,7 +78,9 @@ export class GbScoreEntry extends HTMLElement {
     );
     this.#form.addEventListener("input", (event) => this.#onInput(event));
     this.#form.addEventListener("submit", (event) => this.#onSubmit(event));
-    this.#root.append(styleOf(styles), this.#form);
+    const style = document.createElement("style");
+    style.textContent = styles;
+    this.#root.append(style, this.#form);
     upgradeProperties(this, ["match", "sides"]);
   }
 
@@ -104,7 +107,9 @@ export class GbScoreEntry extends HTMLElement {
 
   set sides(value: readonly Side[]) {
     this.#sides = value;
-    this.#reset();
+    // Only the names: what's typed in stays.
+    this.#nameSides();
+    if (this.isConnected && this.#match) this.#update();
   }
 
   get #bestOf(): number {
@@ -113,20 +118,32 @@ export class GbScoreEntry extends HTMLElement {
 
   /** Starts over from what the match has. */
   #reset(): void {
+    if (!this.isConnected) return;
     const match = this.#match;
-    if (!this.isConnected || !match) return;
+    this.#form.hidden = !match;
+    this.#rows = [];
+    this.#grid.replaceChildren(el("span"), ...this.#heads);
+    if (!match) return;
+    this.#nameSides();
+    for (const at of [0, 1] as const)
+      this.#gaveUp[at].checked = match.forfeit === true && match.winner === 1 - at;
+    for (const [home, away] of match.games ?? []) this.#addRow(String(home), String(away));
+    this.#update();
+  }
+
+  #nameSides(): void {
     const sides = byId(this.#sides);
     for (const at of [0, 1] as const) {
-      const id = match.sides[at];
+      const id = this.#match?.sides[at] ?? null;
       const name = (id === null ? undefined : sides.get(id)?.name) ?? "To be decided";
       this.#heads[at].textContent = name;
       this.#names[at].textContent = name;
-      this.#gaveUp[at].checked = match.forfeit === true && match.winner === 1 - at;
+      this.#rows.forEach(({ inputs }, row) => this.#nameInput(inputs[at], row, at));
     }
-    this.#rows = [];
-    this.#grid.replaceChildren(el("span"), ...this.#heads);
-    for (const [home, away] of match.games ?? []) this.#addRow(String(home), String(away));
-    this.#update();
+  }
+
+  #nameInput(input: HTMLInputElement, row: number, at: 0 | 1): void {
+    input.setAttribute("aria-label", `Game ${row + 1}, ${this.#heads[at].textContent}`);
   }
 
   #addRow(home = "", away = ""): void {
@@ -138,7 +155,7 @@ export class GbScoreEntry extends HTMLElement {
       box.inputMode = "numeric";
       box.autocomplete = "off";
       box.value = value;
-      box.setAttribute("aria-label", `Game ${number}, ${this.#heads[at].textContent}`);
+      this.#nameInput(box, number - 1, at);
       return box;
     };
     const label = el("span", "game", this.#bestOf > 1 ? `Game ${number}` : "Score");
@@ -201,13 +218,19 @@ export class GbScoreEntry extends HTMLElement {
     this.#save.toggleAttribute("disabled", winner === undefined || this.#problem(games) !== "");
   }
 
+  /** What stops the result from being saved, in words; "" when it can be, or is just not done yet. */
   #problem(games: readonly [number, number][]): string {
+    if (this.#match?.sides.includes(null)) return "It isn't known yet who plays.";
     const draw = games.findIndex(([home, away]) => home === away);
     if (draw >= 0) return `Game ${draw + 1} can't end level.`;
-    const last = this.#rows.length > games.length ? this.#rows.at(-1) : undefined;
-    const ended = seriesWinner(games.slice(0, -1), this.#bestOf) !== undefined;
-    if (ended || (last && !isEmpty(last) && seriesWinner(games, this.#bestOf) !== undefined))
+    const [next, ...later] = this.#rows.slice(games.length).map((row) => !isEmpty(row));
+    const early = seriesWinner(games.slice(0, -1), this.#bestOf) !== undefined;
+    const won = seriesWinner(games, this.#bestOf) !== undefined;
+    if (early || (won && (next || later.includes(true))))
       return "There are games after the match was won.";
+    // A game being typed in is no problem yet, unless the match is said to be over.
+    const over = this.#gaveUp.some((box) => box.checked);
+    if (later.includes(true) || (next && over)) return `Game ${games.length + 1} misses a score.`;
     return "";
   }
 

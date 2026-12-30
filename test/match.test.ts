@@ -34,7 +34,8 @@ test("a match shows the games won and each game's points", () => {
   ] as const;
   const match = { ...first, bestOf: 3, games, winner: 0 as const };
   const element = put(new GbMatch(), { sides: solo, match });
-  expect(texts(element, ".score")).toEqual(["21"]);
+  const score = element.shadowRoot?.querySelector(".score");
+  expect(score?.getAttribute("aria-label")).toBe("2 to 1");
   expect(texts(element, ".game")).toEqual(["15–9", "10–15", "15–13"]);
   expect(texts(element, ".lost .name")).toEqual(["Ronin"]);
   expect(texts(element, ".cup")).toEqual([]);
@@ -52,10 +53,12 @@ test("a player has a tier bar, a team lists its players instead", () => {
   expect(texts(element, ".score")).toEqual(["vs"]);
 });
 
-test("the predictions' shares add up to 100, with no picks at all too", () => {
+test("the predictions' shares add up to 100, and nothing shows before the first pick", () => {
   const element = put(new GbMatch(), { sides: solo, match: first, split: [1, 2] });
   expect(texts(element, ".picks > span")).toEqual(["Predictions", "33%", "67%"]);
   element.split = [0, 0];
+  expect(texts(element, ".picks > span")).toEqual([]);
+  element.split = [4, 4];
   expect(texts(element, ".picks > span")).toEqual(["Predictions", "50%", "50%"]);
 });
 
@@ -76,4 +79,26 @@ test("a team shows the spots still free", () => {
   expect(texts(element, "li")).toEqual(["MochiMaster", "Koi", "Open spot"]);
   element.setAttribute("size", "1");
   expect(texts(element, ".open")).toEqual([]);
+});
+
+test("a result without games still says who won", () => {
+  const element = put(new GbMatch(), { sides: solo, match: { ...first, winner: 1 } });
+  expect(texts(element, ".score > span")).toEqual(["L", "", "W"]);
+});
+
+test("taking the match or the team away empties them", () => {
+  const match = put(new GbMatch(), { sides: solo, match: first });
+  match.match = undefined;
+  expect(texts(match, ".side")).toEqual([]);
+  const card = put(new GbTeam(), { team });
+  card.team = undefined;
+  expect(texts(card, "li")).toEqual([]);
+});
+
+test("a team size that isn't a count adds no spots", () => {
+  const element = put(new GbTeam(), { team });
+  for (const size of ["Infinity", "3.5", "-2", "many"]) {
+    element.setAttribute("size", size);
+    expect(texts(element, ".open")).toEqual([]);
+  }
 });

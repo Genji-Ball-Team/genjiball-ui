@@ -13,7 +13,7 @@ import { bracketStyles } from "./bracket-styles.js";
 import { draw } from "./chart-parts.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { motionAllowed, playClass, whenSeen } from "./motion.js";
-import { byId, el, styleOf } from "./tourney-parts.js";
+import { byId, el } from "./tourney-parts.js";
 
 export type { BracketMatch, Id, Member, Picks, Side } from "./bracket-plan.js";
 
@@ -50,15 +50,18 @@ export class GbBracket extends HTMLElement {
   #cards = new Map<Id, HTMLElement>();
   #paths: { element: SVGPathElement; side: Id | null }[] = [];
   #placed = false;
+  #traced: string | undefined;
   #stopDraw: () => void = () => undefined;
   #size: ResizeObserver | undefined;
 
   constructor() {
     super();
     this.#scroll.addEventListener("scroll", () => this.#edges(), { passive: true });
-    this.#scroll.addEventListener("pointerover", (event) => this.#trace(sideAt(event)));
+    this.#scroll.addEventListener("pointermove", (event) => this.#trace(sideAt(event)));
     this.#scroll.addEventListener("pointerleave", () => this.#trace(undefined));
-    this.#root.append(styleOf(bracketStyles), this.#scroll);
+    const style = document.createElement("style");
+    style.textContent = bracketStyles;
+    this.#root.append(style, this.#scroll);
     upgradeProperties(this, ["sides", "plan", "picks"]);
   }
 
@@ -135,11 +138,11 @@ export class GbBracket extends HTMLElement {
     const links = this.#links(layout, filled, champion);
     stage.append(links, ...this.#rounds(layout, filled, last));
 
-    // A pick redraws the bracket under the button that made it: the focus goes back to it.
+    // A pick or a result redraws the bracket under what has the focus: it goes back there.
     const focused = this.#root.activeElement?.getAttribute("data-key");
+    this.#traced = undefined;
     this.#scroll.replaceChildren(stage);
-    if (focused)
-      this.#scroll.querySelector<HTMLElement>(`[data-key="${CSS.escape(focused)}"]`)?.focus();
+    if (focused) this.#refocus(focused);
     this.#scroll.setAttribute("role", "group");
     this.#scroll.setAttribute("aria-label", this.getAttribute("label") ?? "Bracket");
     if (!this.#placed) {
@@ -206,8 +209,21 @@ export class GbBracket extends HTMLElement {
     );
   }
 
+  /** Focuses what `key` names, or else what's left of its match: a decided one has no buttons. */
+  #refocus(key: string): void {
+    const keyed = [...this.#scroll.querySelectorAll<HTMLElement>("[data-key]")];
+    const match = key.slice(0, key.lastIndexOf(":") + 1);
+    const target =
+      keyed.find(({ dataset }) => dataset.key === key) ??
+      keyed.find(({ dataset }) => dataset.key?.startsWith(match));
+    if (!target) this.#scroll.tabIndex = 0;
+    (target ?? this.#scroll).focus({ preventScroll: true });
+  }
+
   /** Lights up a side's matches and the lines between them, or none. */
   #trace(side: string | undefined): void {
+    if (side === this.#traced) return;
+    this.#traced = side;
     for (const row of this.#scroll.querySelectorAll<HTMLElement>(".side"))
       row.classList.toggle("traced", side !== undefined && row.dataset.side === side);
     for (const { element, side: winner } of this.#paths)

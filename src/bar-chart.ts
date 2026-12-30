@@ -30,7 +30,8 @@ const styles = `:host { display: block; position: relative; contain: inline-size
   transition: opacity var(--press-duration);
 }
 .bar.zero { background: var(--border); block-size: 2px; border-radius: 0; }
-.bars.wait .bar { visibility: hidden; }
+/* Not \`visibility\`: the tab key still has to find them, and then they show. */
+.bars.wait:not(:focus-within) .bar { opacity: 0; }
 /* They grow from the axis, left to right (\`--at\`: how far along the bar is, 0 to 1). */
 .bars.draw .bar {
   transform-origin: bottom; animation: grow var(--enter-duration) calc(var(--at, 0) * 0.35s) var(--move-ease) backwards;

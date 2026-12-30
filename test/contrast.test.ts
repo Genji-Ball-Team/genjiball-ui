@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { blend, contrastRatio, oklchToRgb } from "../src/color.js";
+import { washedMuted } from "../src/tiers.js";
 import { type TokenName, tokens } from "../src/tokens.js";
 
 // WCAG 2.1 AA: 4.5:1 for normal text, 3:1 for large text and UI outlines.
@@ -40,11 +41,16 @@ test("a segmented control's chosen option: its text, and told apart from the oth
   expect(contrastRatio(rgb("fg"), rgb("muted"))).toBeGreaterThanOrEqual(ui);
 });
 
-// The wash is at its strongest where a row's place and a player's name start.
-test.each(tiers)("%s wash: text over it", (tier) => {
-  const washed = blend(rgb(tier), rgb("panel"), 0.09);
-  for (const colour of ["fg", "soft", "muted"] as const)
-    expect(contrastRatio(rgb(colour), washed)).toBeGreaterThanOrEqual(text);
+// The wash is at its strongest where a row's place and a player's name start. 16% is the site's
+// strongest one (its three best rows), and a row can be on any surface. Muted is lighter on it.
+describe.each(surfaces)("a wash on %s", (surface) => {
+  test.each(tiers)("%s: text over it", (tier) => {
+    const washed = blend(rgb(tier), rgb(surface), 0.16);
+    expect(washedMuted).toContain("var(--soft) 84%, var(--bg)");
+    const muted = blend(rgb("soft"), rgb("bg"), 0.84);
+    for (const colour of [rgb("fg"), rgb("soft"), muted])
+      expect(contrastRatio(colour, washed)).toBeGreaterThanOrEqual(text);
+  });
 });
 
 test("primary buttons: dark text on brand green", () => {

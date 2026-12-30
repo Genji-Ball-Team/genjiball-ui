@@ -36,6 +36,7 @@ export function matchCard(filled: Filled, onPick?: (side: Id) => void): HTMLLIEl
   if (href && !onPick) {
     const link = el("a", "open");
     link.href = href;
+    link.dataset.key = `${match.id}:open`;
     link.setAttribute("aria-label", labelOf(filled));
     card.append(link);
   }

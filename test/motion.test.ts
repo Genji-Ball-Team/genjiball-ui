@@ -34,7 +34,7 @@ function animated(left = 0, width = 0) {
 const allowMotion = (allowed: boolean) =>
   vi.spyOn(window, "matchMedia").mockReturnValue({ matches: !allowed } as MediaQueryList);
 
-test("rows enter one after another, the ones past the twelfth together", () => {
+test("the first twelve rows enter one after another, the rest just show", () => {
   allowMotion(true);
   const rows = Array.from({ length: 20 }, () => animated());
   const box = document.createElement("div");
@@ -44,7 +44,8 @@ test("rows enter one after another, the ones past the twelfth together", () => {
     (row) => (row.animate.mock.calls[0]?.[1] as KeyframeAnimationOptions | undefined)?.delay,
   );
   expect(delays.slice(0, 3)).toEqual([0, 25, 50]);
-  expect(new Set(delays.slice(12))).toEqual(new Set([300]));
+  expect(delays[11]).toBe(275);
+  for (const row of rows.slice(12)) expect(row.animate).not.toHaveBeenCalled();
 });
 
 test("the marker slides from the old choice's place to the new one", () => {

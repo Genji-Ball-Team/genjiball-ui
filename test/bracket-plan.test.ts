@@ -60,7 +60,47 @@ describe("planBracket", () => {
   });
 
   test("nobody to play makes no bracket", () => {
-    expect(planBracket(1)).toEqual([]);
+    for (const entrants of [1, 0, 2.5, Number.NaN, Number.POSITIVE_INFINITY])
+      expect(planBracket(entrants)).toEqual([]);
+  });
+});
+
+describe("correcting a result", () => {
+  /** `match` with a result, or without one. */
+  const set = (matches: BracketMatch[], id: number, winner: 0 | 1 | undefined) =>
+    fillBracket(matches.map((match) => (match.id === id ? { ...match, winner } : match)));
+
+  test("moves the right side on, and takes back what the wrong one did after it", () => {
+    let matches = set(planBracket(4, { format: "single" }), 1, 0);
+    matches = set(set(matches, 2, 0), 3, 0);
+    expect(matches[2]).toMatchObject({ sides: [1, 2], winner: 0 });
+    matches = set(matches, 1, 1);
+    expect(matches[2]?.sides).toEqual([4, 2]);
+    expect(matches[2]?.winner).toBeUndefined();
+    expect(matches[1]?.winner).toBe(0);
+  });
+
+  test("moves the loser too", () => {
+    const matches = set(set(planBracket(4), 1, 0), 1, 1);
+    expect(matches.find(({ part }) => part === "losers")?.sides[0]).toBe(1);
+  });
+
+  test("withdrawing it empties the next match", () => {
+    expect(set(set(planBracket(4), 1, 0), 1, undefined)[2]?.sides).toEqual([null, null]);
+  });
+
+  test("a grand final turned round takes the decider away again", () => {
+    const start = set(planBracket(2, { decider: true }), 1, 0);
+    const reset = set(set(start, 2, 1), 3, 0);
+    expect(reset[2]).toMatchObject({ sides: [2, 1], winner: 0 });
+    const over = set(reset, 2, 0)[2];
+    expect(over?.sides).toEqual([null, null]);
+    expect(over?.winner).toBeUndefined();
+  });
+
+  test("filling a bracket that's right changes nothing", () => {
+    const played = playOut(planBracket(12));
+    expect(fillBracket(played)).toEqual(played);
   });
 });
 
@@ -98,6 +138,22 @@ describe("picks", () => {
       [1, 4],
       [2, 2],
     ]);
+  });
+
+  test("a pick a result proved wrong stays when another one changes", () => {
+    const eight = planBracket(8, { format: "single" });
+    let picks = pickWinner(eight, pickWinner(eight, new Map(), 1, 1), 5, 1);
+    const upset = (id: number) => ({ winner: id === 1 ? (1 as const) : (0 as const) });
+    const played = fillBracket(
+      fillBracket(
+        eight.map((match) =>
+          [1, 2].includes(Number(match.id)) ? { ...match, ...upset(Number(match.id)) } : match,
+        ),
+      ).map((match) => (match.id === 5 ? { ...match, winner: 0 as const } : match)),
+    );
+    expect(played[4]).toMatchObject({ sides: [8, 4], winner: 0 });
+    picks = pickWinner(played, picks, 3, 2);
+    expect(picks.get(5)).toBe(1);
   });
 
   test("a result counts over a pick", () => {
@@ -147,6 +203,12 @@ describe("layOut", () => {
       for (const b of all.slice(i + 1))
         expect(Math.abs(a.x - b.x) >= card.width || Math.abs(a.y - b.y) >= card.height).toBe(true);
     }
+  });
+
+  test("two sides: the grand final alone, and nothing at all, still have a size", () => {
+    const { height, places } = layOut(planBracket(2), { show: "losers" });
+    expect(height).toBeGreaterThanOrEqual((places.get(2)?.y ?? 0) + card.height);
+    expect(layOut([])).toMatchObject({ width: 0, height: 0 });
   });
 
   test("a line for every winner who plays on", () => {

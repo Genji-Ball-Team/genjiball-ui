@@ -10,7 +10,6 @@ import {
   liveStyles,
   liveTag,
   nameOf,
-  styleOf,
   tierName,
 } from "./tourney-parts.js";
 
@@ -31,7 +30,7 @@ h3 {
 .facts { display: flex; gap: 10px; }
 ${liveStyles}
 .versus { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: start; }
-.side { display: grid; align-content: start; gap: 10px; block-size: 100%; padding: 22px 16px 20px 20px; }
+.side { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 10px; block-size: 100%; padding: 22px 16px 20px 20px; }
 .side.away { justify-items: end; padding-inline: 16px 20px; text-align: end; }
 /* One player's side has their tier's bar on its edge, as a leaderboard row does. */
 .main { --home: transparent; --away: transparent; position: relative; }
@@ -53,10 +52,10 @@ a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; border-r
 .cup { inline-size: 22px; block-size: 22px; }
 .cup svg { display: block; inline-size: 100%; block-size: 100%; }
 .nobody { color: var(--muted); font-size: var(--title-size); }
-ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; font-size: var(--compact-size); }
-li { display: flex; align-items: center; gap: 8px; }
+ul { display: grid; gap: 6px; max-inline-size: 100%; margin: 0; padding: 0; list-style: none; font-size: var(--compact-size); }
+li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-inline-size: 0; }
 .away li { flex-direction: row-reverse; }
-li a, li span { color: var(--soft); text-decoration: none; }
+li a, li span { min-inline-size: 0; overflow-wrap: anywhere; color: var(--soft); text-decoration: none; }
 .score {
   display: flex; align-items: center; gap: 12px; padding-block: 16px 0; color: var(--fg);
   font-size: var(--display-size); font-weight: var(--display-weight); font-stretch: var(--display-width); line-height: 1;
@@ -89,7 +88,7 @@ export type PickSplit = readonly [number, number];
  * `<gb-match heading="Grand final">`: one match, large: the sides with their players, the score, and
  * each game under it (brand.md, Tournaments). Set `match` and `sides`, as for `<gb-bracket>`.
  *
- * - `split`: how many viewers picked each side, as a bar under the match.
+ * - `split`: how many viewers picked each side, as a bar under the match once anyone has.
  * - `final`: the match decides the tournament, so its winner is gold with a cup.
  * - A side with one player has their tier's bar on its edge; a team lists its players.
  */
@@ -104,7 +103,9 @@ export class GbMatch extends HTMLElement {
 
   constructor() {
     super();
-    this.#root.append(styleOf(styles), this.#body);
+    const style = document.createElement("style");
+    style.textContent = styles;
+    this.#root.append(style, this.#body);
     upgradeProperties(this, ["match", "sides", "split"]);
   }
 
@@ -145,7 +146,11 @@ export class GbMatch extends HTMLElement {
 
   #render(): void {
     const match = this.#match;
-    if (!this.isConnected || !match) return;
+    if (!this.isConnected) return;
+    if (!match) {
+      this.#body.replaceChildren();
+      return;
+    }
     const sides = byId(this.#sides);
     const [home, away] = match.sides.map((id) => (id === null ? undefined : sides.get(id)));
     const facts = [formatOf(match), match.winner === undefined && !match.live && match.when];
@@ -165,7 +170,7 @@ export class GbMatch extends HTMLElement {
     this.#body.replaceChildren(
       el("header", "", el("h3", "", heading), about),
       main,
-      ...(this.#split ? [picks(this.#split)] : []),
+      ...(this.#split && this.#split[0] + this.#split[1] > 0 ? [picks(this.#split)] : []),
     );
   }
 
@@ -207,13 +212,16 @@ function score(match: BracketMatch): HTMLElement {
   const [home, away] = scoreOf(match);
   if (!home) return el("div", "score open", "vs");
   const less = (at: 0 | 1) => (match.winner !== undefined && match.winner !== at ? "less" : "");
-  return el(
+  const box = el(
     "div",
     "score",
     el("span", less(0), home),
     el("span", "dash"),
     el("span", less(1), away),
   );
+  box.setAttribute("role", "img");
+  box.setAttribute("aria-label", `${home} to ${away}`);
+  return box;
 }
 
 /** Each game of a series, the winner's points standing out. */
@@ -237,7 +245,7 @@ function games(match: BracketMatch): HTMLElement[] {
 
 function picks([home, away]: PickSplit): HTMLElement {
   const all = home + away;
-  const share = all ? Math.round((home / all) * 100) : 50;
+  const share = Math.round((home / all) * 100);
   const bar = el("div", "bar");
   bar.setAttribute("role", "img");
   bar.setAttribute("aria-label", `${share}% to ${100 - share}%`);
