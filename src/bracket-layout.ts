@@ -23,6 +23,8 @@ export interface Place {
 
 export interface Heading extends Place {
   text: string;
+  /** How far down its part goes: the bottom of the last match. */
+  until: number;
   /** The round's matches. */
   matches: Id[];
 }
@@ -61,18 +63,19 @@ const hidden: Record<Show, readonly Part[]> = {
   losers: ["winners", "third"],
 };
 
+/** The matches to draw, by round. Sorted, since a server can send them in any order. */
+const drawn = (matches: readonly BracketMatch[], show: Show): BracketMatch[] =>
+  matches
+    .filter(({ part, decider, sides }) => !hidden[show].includes(part) && !(decider && !sides[0]))
+    .sort((a, b) => a.round - b.round || a.order - b.order);
+
 /** Lays the parts out: winners on top, losers under them, the grand final after both. */
 export function layOut(
   matches: readonly BracketMatch[],
   { show = "all", height = card.height }: { show?: Show; height?: number } = {},
 ): Layout {
   const step = height + card.gapY;
-  // Sorted, since a server can send them in any order.
-  const shown = matches
-    .filter(
-      (match) => !hidden[show].includes(match.part) && (!match.decider || match.sides[0] !== null),
-    )
-    .sort((a, b) => a.round - b.round || a.order - b.order);
+  const shown = drawn(matches, show);
   if (!shown.length) return { width: 0, height: 0, places: new Map(), headings: [], links: [] };
   const double = matches.some((match) => match.part === "final");
   const places = new Map<Id, Place>();
@@ -85,11 +88,12 @@ export function layOut(
     const rounds = [...new Set(own.map((match) => match.round))].sort((a, b) => a - b);
     if (top) top += card.part;
     const { slots, slotOf } = tree(own);
+    const until = top + card.heading + slots * step - card.gapY;
     rounds.forEach((round, i) => {
       const x = card.gutter + i * column;
       const inRound = own.filter((match) => match.round === round);
       const text = roundName(part, i + 1, rounds.length, double);
-      headings.push({ x, y: top, text, matches: inRound.map(({ id }) => id) });
+      headings.push({ x, y: top, until, text, matches: inRound.map(({ id }) => id) });
       for (const { id } of inRound)
         places.set(id, { x, y: top + card.heading + (slotOf.get(id) ?? 0) * step });
     });
@@ -101,14 +105,21 @@ export function layOut(
   for (const { id, round } of shown.filter(({ part }) => part === "final")) {
     const x = card.gutter + columns++ * column;
     places.set(id, { x, y: level });
-    headings.push({ x, y: 0, text: roundName("final", round, 2, double), matches: [id] });
+    const text = roundName("final", round, 2, double);
+    headings.push({ x, y: 0, until: level + height, text, matches: [id] });
     top = Math.max(top, level + step);
   }
   for (const { id } of shown.filter(({ part }) => part === "third")) {
     const x = card.gutter + (columns - 1) * column;
     const y = level + step + card.heading;
     places.set(id, { x, y });
-    headings.push({ x, y: y - card.heading, text: "Third place", matches: [id] });
+    headings.push({
+      x,
+      y: y - card.heading,
+      until: y + height,
+      text: "Third place",
+      matches: [id],
+    });
     top = Math.max(top, y + step);
   }
   return {

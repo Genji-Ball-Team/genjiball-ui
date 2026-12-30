@@ -240,6 +240,7 @@ Tooltips, popovers, menus and dialogs: the things that sit on top of the page fo
   - What a round's matches share (best of three, the time) is said once, in the round's heading, never on each match.
   - Lines go from each match to the next in `border`, and in `control-border` once it's decided. The champion's way through the bracket is gold: the one place a line is. Pointing at a side lights up its way in `fg`.
   - Live is the word with a plain dot, and a `soft` edge round the match. It doesn't blink.
+  - In a bracket taller than the screen, the round names stay at the top while their matches scroll by.
   - A bracket wider than the page scrolls sideways and fades out where there's more. It opens on the viewer's own next match, else on what's live, else on the first match still to play, or on the final once all are played. It never shrinks to fit.
   - The viewer's own rows have a `fg` bar on their edge. A name too long for its row takes a second line.
   - A result that comes in while you watch plays the slash over its match.

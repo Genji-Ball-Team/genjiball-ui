@@ -167,4 +167,23 @@ describe("gb-bracket", () => {
       all(make([], { plan: played }), ".side.champion").length,
     );
   });
+
+  test("the names of the rounds at the top of the screen stay there, hidden from screen readers", () => {
+    const element = make();
+    const shown = () =>
+      all(element, ".heads .round").flatMap((name) => (name.hidden ? [] : [name.textContent]));
+    const scroll = all(element, ".scroll")[0] as HTMLElement;
+    const scrolledBy = (y: number) => {
+      scroll.getBoundingClientRect = () => new DOMRect(0, -y, 300, 600);
+      document.dispatchEvent(new Event("scroll"));
+    };
+    expect(shown()).toEqual([]);
+    expect(all(element, ".heads")[0]?.getAttribute("aria-hidden")).toBe("true");
+    scrolledBy(100);
+    expect(shown()).toEqual(["Winners semifinals", "Winners final", "Grand final"]);
+    scrolledBy(300);
+    expect(shown()).toEqual(["Losers round 1", "Losers final"]);
+    scrolledBy(900);
+    expect(shown()).toEqual([]);
+  });
 });

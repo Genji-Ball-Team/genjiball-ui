@@ -1,9 +1,10 @@
+import { headPad } from "./bracket-heads.js";
 import { card } from "./bracket-layout.js";
 import { slashStyles } from "./slash-styles.js";
 import { liveStyles } from "./tourney-parts.js";
 
 /** `<gb-bracket>`'s styles. */
-export const bracketStyles = `:host { display: block; position: relative; min-inline-size: 0; font-variant-numeric: tabular-nums; }
+export const bracketStyles = `:host { display: block; position: relative; isolation: isolate; min-inline-size: 0; font-variant-numeric: tabular-nums; }
 :host([hidden]) { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
 .count { margin: 0 0 14px; color: var(--soft); font-size: var(--compact-size); }
@@ -11,15 +12,23 @@ export const bracketStyles = `:host { display: block; position: relative; min-in
 .scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block-end: 10px; }
 .scroll:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; border-radius: var(--r); }
 /* What's cut off fades out, so it's clear there's more that way. */
-.scroll.more-end { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
-.scroll.more-start { mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
-.scroll.more-start.more-end { mask-image: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); }
+.more-end { mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
+.more-start { mask-image: linear-gradient(270deg, #000 calc(100% - 28px), transparent); }
+.more-start.more-end { mask-image: linear-gradient(90deg, transparent, #000 28px calc(100% - 28px), transparent); }
 :host([full]) { inline-size: max-content; }
 :host([full]) .scroll { overflow: visible; padding: 0; }
+/* The round names, once the real ones have scrolled off (bracket-heads.ts). It takes no room itself. */
+.heads { position: sticky; inset-block-start: calc(var(--gb-bracket-top, 0px) + ${headPad}px); z-index: 1; block-size: 0; pointer-events: none; }
+:host([full]) .heads { display: none; }
+.heads > .bar { position: absolute; inset: -${headPad}px 0 auto; background: var(--bg); }
+.view { padding-block-start: ${headPad}px; overflow: hidden; }
+.names { display: grid; }
+.names .round { position: relative; grid-area: 1 / 1; }
+.heads [hidden] { display: none; }
 .stage { position: relative; }
 section { display: contents; }
 ul { display: contents; list-style: none; }
-h3 {
+.round {
   position: absolute; display: flex; justify-content: space-between; gap: 8px; margin: 0; inline-size: ${card.width}px; padding-block-end: 7px; border-block-end: 1px solid var(--line); color: var(--soft);
   font-size: var(--label-size); font-weight: var(--label-weight); font-stretch: var(--label-width);
   letter-spacing: var(--label-tracking); line-height: 1.3; text-transform: uppercase;
@@ -80,6 +89,7 @@ ${liveStyles}
 /* The whole match opens its page; it lies over the sides, whose names are in its label. */
 a.open { position: absolute; inset: 0; border-radius: var(--r); }
 a.open:focus-visible, button.side:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
+button.side, a.open { scroll-margin: calc(var(--gb-bracket-top, 0px) + 48px) ${card.gapX}px 8px; }
 button.side { cursor: pointer; -webkit-tap-highlight-color: transparent; }
 button.side:hover { background: var(--raised); color: var(--fg); }
 button.side:focus-visible { outline-offset: -2px; }
