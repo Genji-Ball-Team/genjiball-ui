@@ -1,5 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { expect, test } from "vitest";
+import { srOnly } from "../src/visually-hidden.js";
 
 // Text hidden for screen readers only (a 1px, clipped, absolutely positioned box) is placed against
 // its nearest positioned ancestor. With none in the component, that's the page: in a panel that
@@ -25,12 +26,23 @@ const contained: Record<string, RegExp> = {
 
 const hiding =
   /position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset\(50%\)/;
+const source = (file: string) => readFileSync(`src/${file}`, "utf8");
+const files = readdirSync("src").filter((file) => file.endsWith(".ts"));
+
+test("srOnly hides text in a 1px clipped box", () => {
+  expect(srOnly).toMatch(hiding);
+});
+
+test("components hide text with srOnly, not a copy of it", () => {
+  expect(
+    files.filter((file) => file !== "visually-hidden.ts" && hiding.test(source(file))),
+  ).toEqual([]);
+});
 
 test("every component with visually hidden text has a positioned box around it", () => {
-  const files = readdirSync("src").filter((file) => file.endsWith(".ts"));
-  const hides = files.filter((file) => hiding.test(readFileSync(`src/${file}`, "utf8")));
+  const hides = files.filter((file) => source(file).includes("${srOnly}"));
   // A new component hiding text this way is added above, with the box that holds it.
   expect(hides.filter((file) => !(file in contained))).toEqual([]);
   for (const [file, container] of Object.entries(contained))
-    expect(readFileSync(`src/${file}`, "utf8"), file).toMatch(container);
+    expect(source(file), file).toMatch(container);
 });

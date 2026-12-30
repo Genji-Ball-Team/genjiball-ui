@@ -7,6 +7,7 @@ import {
   timeTicks,
 } from "./chart-scale.js";
 import type { Tier } from "./chip.js";
+import { srOnly } from "./visually-hidden.js";
 
 /** A tier threshold: a dashed line in the tier's colour with its chip. */
 export interface TierLine {
@@ -44,7 +45,7 @@ export const tipStyles = `.tip {
 .down { color: var(--down); }
 .none { color: var(--muted); }
 .go { color: var(--green); font-size: var(--small-size); font-weight: 650; }
-.gb-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.gb-sr { ${srOnly} }
 @media (prefers-reduced-motion: reduce) { .tip { transition: none; } }`;
 
 // What the line charts share: a recessive grid and axis, the tier lines and chips in their tier's
@@ -67,6 +68,20 @@ export function draw<K extends keyof SVGElementTagNameMap>(
   const element = document.createElementNS(svgNs, tag);
   for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, String(value));
   return element;
+}
+
+/**
+ * Goes to a point's `href` when it's a web page: http, https or the page's own scheme (a relative
+ * link in the host tool). Anything else, `javascript:` say, is ignored.
+ */
+export function goTo(href: string): void {
+  let url: URL;
+  try {
+    url = new URL(href, location.href);
+  } catch {
+    return;
+  }
+  if (["http:", "https:", location.protocol].includes(url.protocol)) location.assign(url.href);
 }
 
 export function span(className: string, text: string): HTMLSpanElement {

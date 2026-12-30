@@ -1,5 +1,5 @@
 import "./chip.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 import { iconSvg } from "./icons.js";
 import { follow, lower, raise } from "./overlay.js";
@@ -126,6 +126,7 @@ export class GbSearch extends HTMLElement {
       else this.#sync();
     });
     this.addEventListener("focusout", this.#onFocusOut);
+    upgradeProperties(this, ["label", "value", "loading", "error", "results"]);
   }
 
   connectedCallback(): void {
@@ -142,7 +143,9 @@ export class GbSearch extends HTMLElement {
     this.#sync();
   }
 
-  attributeChangedCallback(): void {
+  attributeChangedCallback(name: string, old: string | null, value: string | null): void {
+    // The attribute sets the text only when it changes, so a render never undoes typing.
+    if (name === "value" && value !== null && value !== old) this.#input.value = value;
     this.#render();
   }
 
@@ -233,8 +236,6 @@ export class GbSearch extends HTMLElement {
     const name = this.getAttribute("name");
     if (name === null) input.removeAttribute("name");
     else input.name = name;
-    if (this.hasAttribute("value") && this.getAttribute("value") !== input.defaultValue)
-      input.value = this.getAttribute("value") ?? "";
     input.disabled = this.hasAttribute("disabled");
     this.#hint.textContent = this.getAttribute("shortcut") ?? "";
     this.toggleAttribute("data-filled", input.value !== "");

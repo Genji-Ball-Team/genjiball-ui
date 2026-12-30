@@ -1,6 +1,7 @@
 import { tiers } from "./chip.js";
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { optionValue } from "./option-value.js";
 
 // A picked chip says so three ways: its border and fill in its colour, its text in `fg`, and a check
 // after the text, so it doesn't rest on colour alone (screen readers get `aria-pressed`, the ✓ has an
@@ -47,17 +48,20 @@ const adoptStyles = lightStyles(styles);
  * - `tier` on an option: one of the tiers, shown in that tier's colour.
  * - Each option is a toggle button (`aria-pressed`), each in the tab order. `values` are the picked
  *   options' values (their `value` attribute, else their text) in the options' order; the `value`
- *   attribute holds them joined by commas. Picking or unpicking one fires `change` (not when the app
+ *   attribute holds them joined by commas, so a value can't contain a comma. Picking or unpicking one fires `change` (not when the app
  *   sets them). A disabled option can't be toggled.
  */
 export class GbChipSelect extends HTMLElement {
   static readonly observedAttributes = ["label", "value"];
 
   #observer: MutationObserver | undefined;
+  // The aria-label this element set from `label`, so it never removes one the page gave it.
+  #ariaLabel: string | null = null;
 
   constructor() {
     super();
     this.addEventListener("click", this.#onClick);
+    upgradeProperties(this, ["values"]);
   }
 
   connectedCallback(): void {
@@ -86,7 +90,7 @@ export class GbChipSelect extends HTMLElement {
   /** The picked options' values, in the options' order. */
   get values(): string[] {
     const wanted = this.#wanted();
-    return this.options.map(valueOf).filter((value) => wanted.has(value));
+    return this.options.map(optionValue).filter((value) => wanted.has(value));
   }
 
   set values(values: readonly string[]) {
@@ -100,31 +104,32 @@ export class GbChipSelect extends HTMLElement {
 
   #sync(): void {
     const label = this.getAttribute("label");
-    if (label) this.setAttribute("aria-label", label);
-    else this.removeAttribute("aria-label");
+    if (label) {
+      this.setAttribute("aria-label", label);
+      this.#ariaLabel = label;
+    } else if (this.#ariaLabel !== null) {
+      if (this.getAttribute("aria-label") === this.#ariaLabel) this.removeAttribute("aria-label");
+      this.#ariaLabel = null;
+    }
     this.setAttribute("role", "group");
 
     const wanted = this.#wanted();
     for (const button of this.options) {
       button.type = "button";
-      button.setAttribute("aria-pressed", String(wanted.has(valueOf(button))));
+      button.setAttribute("aria-pressed", String(wanted.has(optionValue(button))));
     }
   }
 
   readonly #onClick = (event: MouseEvent): void => {
     const button = event.target instanceof Element ? event.target.closest("button") : null;
     if (button?.parentElement !== this || button.disabled) return;
-    const value = valueOf(button);
+    const value = optionValue(button);
     const picked = this.values;
     this.values = picked.includes(value)
       ? picked.filter((v) => v !== value)
-      : this.options.map(valueOf).filter((v) => v === value || picked.includes(v));
+      : this.options.map(optionValue).filter((v) => v === value || picked.includes(v));
     this.dispatchEvent(new Event("change", { bubbles: true }));
   };
-}
-
-function valueOf(button: HTMLButtonElement): string {
-  return button.getAttribute("value") ?? button.textContent.trim();
 }
 
 defineElement("gb-chip-select", GbChipSelect);

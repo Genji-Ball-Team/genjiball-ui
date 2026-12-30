@@ -1,4 +1,4 @@
-import { defineElement } from "./define.js";
+import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
 
 // The field has no shadow root: the control stays a native element in the page, so it submits with
@@ -98,6 +98,7 @@ export class GbField extends HTMLElement {
     this.#error.id = `${this.#id}-error`;
     this.#mark.className = "gb-field-mark";
     this.#mark.setAttribute("aria-hidden", "true");
+    upgradeProperties(this, ["label", "error"]);
   }
 
   connectedCallback(): void {

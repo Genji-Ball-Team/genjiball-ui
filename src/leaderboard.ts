@@ -1,6 +1,7 @@
 import { tiers } from "./chip.js";
 import { defineElement } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { srOnly } from "./visually-hidden.js";
 
 // The rims turn by animating an angle, which only works once the browser knows it is one.
 try {
@@ -32,7 +33,7 @@ gb-leaderboard > table > :is(thead, tbody), gb-leaderboard tr {
 }
 /* The columns speak for themselves on screen; screen readers still get the headers. */
 gb-leaderboard > table > thead {
-  position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  ${srOnly}
 }
 gb-leaderboard tbody > tr {
   --gb-tier: transparent; --gb-fill: transparent;

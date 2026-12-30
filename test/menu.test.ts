@@ -138,3 +138,18 @@ test("a <gb-button> opener gets the state on its real button", () => {
   element.show();
   expect(inner?.getAttribute("aria-expanded")).toBe("true");
 });
+
+test("the arrow keys move through the items in a shadow root too", () => {
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = host.attachShadow({ mode: "open" });
+  const element = document.createElement("gb-menu") as GbMenu;
+  element.innerHTML = `<button>Actions</button><div><button>Copy link</button><button>Share</button><button>Delete match</button></div>`;
+  root.append(element);
+  trigger(element).click();
+  expect(text(root.activeElement)).toBe("Copy link");
+  press(root.activeElement, "ArrowDown");
+  expect(text(root.activeElement)).toBe("Share");
+  press(root.activeElement, "ArrowUp");
+  expect(text(root.activeElement)).toBe("Copy link");
+});

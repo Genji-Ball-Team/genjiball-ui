@@ -144,3 +144,30 @@ test("colours come from tokens", () => {
   );
   for (const css of styles) expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|oklch\(|rgb\(/i);
 });
+
+test("the region is in the top layer, shown again for each new toast so it's above an open dialog", async () => {
+  const shown: Element[] = [];
+  const proto = HTMLElement.prototype as unknown as Record<string, unknown>;
+  proto.showPopover = function (this: HTMLElement) {
+    shown.push(this);
+  };
+  proto.hidePopover = () => {};
+  try {
+    toast("Match uploaded");
+    const own = region();
+    expect(own?.popover).toBe("manual");
+    expect(own?.hidden).toBe(false);
+    const before = shown.length;
+    expect(before).toBeGreaterThan(0);
+    toast("Upload failed", { kind: "error" });
+    await Promise.resolve();
+    expect(shown.length).toBeGreaterThan(before);
+    expect(shown.at(-1)).toBe(own);
+    // Still the live region that says it.
+    await vi.advanceTimersByTimeAsync(200);
+    expect(said("alert")).toContain("Upload failed");
+  } finally {
+    delete proto.showPopover;
+    delete proto.hidePopover;
+  }
+});

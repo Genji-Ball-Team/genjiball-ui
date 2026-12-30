@@ -367,3 +367,17 @@ test("a box filled before it's focused asks for its suggestions on focus, once",
   element.input.focus();
   expect(queries).toEqual(["ryu"]);
 });
+
+test("the value attribute doesn't undo typing when the box renders again", () => {
+  const element = make({ value: "ryu" });
+  expect(element.input.value).toBe("ryu");
+  element.input.value = "kyo";
+  element.loading = true;
+  element.setAttribute("placeholder", "Who?");
+  expect(element.input.value).toBe("kyo");
+  element.value = "han";
+  element.loading = false;
+  expect(element.value).toBe("han");
+  element.setAttribute("value", "zen");
+  expect(element.value).toBe("zen");
+});
