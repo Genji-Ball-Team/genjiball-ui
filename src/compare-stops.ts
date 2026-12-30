@@ -25,24 +25,22 @@ export const placeOf = (
 /**
  * The stops, left to right. Over time there's one for every moment a player has a match, and a
  * player's rating holds from their last match before it. By match, the nth match of every player
- * who has one.
+ * who has one. Over time, the points are oldest first.
  */
 export function compareStops(series: readonly Timed[], byTime: boolean): Stop[] {
-  const keys = series.flatMap(({ points }) => points.map((point, i) => placeOf(point, i, byTime)));
-  return [...new Set(keys)]
+  // Every date is read once, and each player's place only moves forward: a long history stays quick.
+  const places = series.map(({ points }) => points.map((point, i) => placeOf(point, i, byTime)));
+  const reached = places.map(() => -1);
+  return [...new Set(places.flat())]
     .sort((a, b) => a - b)
     .map((at) => {
-      const index = series.map(({ points }) =>
-        byTime
-          ? points.findLastIndex((point) => timeOf(point) <= at)
-          : at < points.length
-            ? at
-            : -1,
-      );
-      const own = series.map(({ points }, n) => {
-        const point = points[index[n] ?? -1];
-        return point !== undefined && placeOf(point, index[n] ?? 0, byTime) === at;
+      const index = places.map((line, n) => {
+        let last = reached[n] ?? -1;
+        while ((line[last + 1] ?? Number.POSITIVE_INFINITY) <= at) last++;
+        reached[n] = last;
+        return byTime || line[last] === at ? last : -1;
       });
+      const own = places.map((line, n) => line[index[n] ?? -1] === at);
       return { at, index, own };
     });
 }

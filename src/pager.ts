@@ -94,12 +94,15 @@ export class GbPager extends HTMLElement {
       this.replaceChildren();
       return;
     }
+    const focused = [this.#prev, this.#next].find((link) => link.matches(":focus"));
     this.#prev.hidden = page <= 1;
     this.#next.hidden = !hasNext;
     this.#prev.href = this.url(page - 1);
     this.#next.href = this.url(page + 1);
     this.#label.textContent = pages ? `Page ${page} of ${pages}` : `Page ${page}`;
-    this.replaceChildren(this.#prev, this.#label, this.#next);
+    // The links stay in place, so the one with focus keeps it; at an end it goes to the other one.
+    if (this.#prev.parentNode !== this) this.replaceChildren(this.#prev, this.#label, this.#next);
+    if (focused?.hidden) (focused === this.#prev ? this.#next : this.#prev).focus();
   }
 }
 

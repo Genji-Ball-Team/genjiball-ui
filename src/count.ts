@@ -69,7 +69,11 @@ export class GbCount extends HTMLElement {
       this.#settle(to);
       return;
     }
-    if (Math.round(from) === Math.round(to)) return;
+    // Back to the number that's showing: a count on its way elsewhere stops.
+    if (Math.round(from) === Math.round(to)) {
+      this.#settle(to);
+      return;
+    }
     this.#count(from, to);
   }
 

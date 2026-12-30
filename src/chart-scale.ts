@@ -6,6 +6,7 @@ export interface ChartScale {
 }
 
 // Round steps for the axis, so it carries at most four or five labels.
+const maxSteps = 4.5;
 const steps = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000];
 
 /**
@@ -34,10 +35,12 @@ export function chartScale(
   const span = Math.max(hi - lo, minSpan);
   lo = Math.min(lo, middle - span / 2) - span * 0.08;
   hi = Math.max(hi, middle + span / 2) + span * 0.08;
-  const step = steps.find((s) => (hi - lo) / s <= 4.5) ?? 10000;
-  const ticks: number[] = [];
-  for (let tick = Math.ceil(lo / step) * step; tick <= hi; tick += step) ticks.push(tick);
-  return { lo, hi, ticks };
+  const step =
+    steps.find((s) => (hi - lo) / s <= maxSteps) ??
+    10 ** Math.ceil(Math.log10((hi - lo) / maxSteps));
+  const first = Math.ceil(lo / step);
+  const ticks = Array.from({ length: Math.floor(maxSteps) + 1 }, (_, n) => (first + n) * step);
+  return { lo, hi, ticks: [...new Set(ticks)].filter((tick) => tick <= hi) };
 }
 
 const ordinals = new Intl.PluralRules("en", { type: "ordinal" });

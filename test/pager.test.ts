@@ -80,3 +80,18 @@ test("follows its attributes and clamps the page", () => {
   expect(element.page).toBe(1);
   expect(element.url(4)).toBe("/matches?page=4");
 });
+
+test("a page change keeps the links, and focus moves on when its link goes", () => {
+  const pager = document.createElement("gb-pager") as GbPager;
+  pager.setAttribute("href", "?page={page}");
+  pager.page = 2;
+  pager.pages = 4;
+  document.body.append(pager);
+  const next = pager.lastElementChild as HTMLAnchorElement;
+  next.focus();
+  pager.page = 3;
+  expect(pager.lastElementChild).toBe(next);
+  expect(document.activeElement).toBe(next);
+  pager.page = 4;
+  expect(document.activeElement).toBe(pager.firstElementChild);
+});

@@ -187,12 +187,14 @@ test("only tiers near the ratings shown get a line and chip", () => {
 
 test("screen readers hear the players and how to use it", () => {
   expect(svgOf(make())?.getAttribute("aria-label")).toBe(
-    "Ratings by match: Ana from 1,800 to 1,850; Ben from 1,700 to 1,760. Arrow keys step through the points, Enter opens one.",
+    "Ratings by match: Ana from 1,800 to 1,850; Ben from 1,700 to 1,760. Left and right arrow keys step through the points, up and down choose the player, Enter opens the match.",
   );
   expect(svgOf(make(series, "time"))?.getAttribute("aria-label")).toMatch(/^Ratings over time: /);
   const chart = make();
   chart.setAttribute("label", "Ana against Ben");
-  expect(svgOf(chart)?.getAttribute("aria-label")).toMatch(/^Ana against Ben\. Arrow/);
+  expect(svgOf(chart)?.getAttribute("aria-label")).toMatch(
+    /^Ana against Ben\. Left and right arrow/,
+  );
 });
 
 test("by match, the tooltip lists everyone's nth match; a player with fewer shows a dash", () => {
@@ -202,7 +204,7 @@ test("by match, the tooltip lists everyone's nth match; a player with fewer show
   expect(tipOf(chart)?.textContent).toBe("Match 3Ana1,850Ben–Open match →");
   expect(said?.textContent).toBe("Match 3: Ana 1,850, Ben not yet");
   key(chart, "Home");
-  expect(said?.textContent).toBe("Match 1: Ana 1,800, Ben 1,700");
+  expect(said?.textContent).toBe("Match 1: Ana 1,800, Ben 1,700. Enter opens Match #1, Ana");
 });
 
 test("over time, a rating holds until the player's next match, drawn as steps", () => {
@@ -285,4 +287,17 @@ test("over time, a few round dates go under the chart; by match, none", () => {
   expect(byTime.length).toBeLessThanOrEqual(7);
   for (const text of byTime) expect(text).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/);
   expect(dates(make([{ name: "Ana", points: month }]))).toEqual([]);
+});
+
+test("up and down choose whose match opens at a stop players share", () => {
+  const chart = make();
+  const svg = chart.shadowRoot?.querySelector("svg");
+  const opened: number[] = [];
+  chart.addEventListener("open", (event) => {
+    event.preventDefault();
+    opened.push((event as CustomEvent<CompareOpenDetail>).detail.series);
+  });
+  for (const key of ["Home", "Enter", "ArrowDown", "Enter", "ArrowDown", "Enter"])
+    svg?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }));
+  expect(opened).toEqual([0, 1, 0]);
 });

@@ -7,19 +7,19 @@ import {
   chartStyles,
   draw,
   drawIn,
-  format,
   goTo,
   gridLines,
   moveTip,
   plotPad,
   span,
-  spreadEndNames,
   tierLine,
   timeAxis,
 } from "./chart-parts.js";
 import { type Spot, chartScale, stepCorners } from "./chart-scale.js";
 import { type Stop, compareStops, placeOf, timeOf } from "./compare-stops.js";
+import { cursorMarks, keyItems, ratingRows, summary } from "./compare-parts.js";
 import { defineElement, upgradeProperties } from "./define.js";
+import { fitEndNames, spreadEndNames } from "./end-names.js";
 
 /** One match on a player's line: their rating after it. */
 export interface ComparePoint {
@@ -88,7 +88,8 @@ const whenFormat = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyl
  *   holds until the next match. Points then need `at`, and a few round dates go under the chart
  *   (more on a wider one, never touching).
  *
- * Hovering, tapping or the arrow keys show a tooltip with every player's rating at that point. A
+ * Hovering, tapping or the arrow keys show a tooltip with every player's rating at that point; up and
+ * down choose the player when several have a match there. A
  * click, a second tap or Enter fires a cancelable `open` event ({@link CompareOpenDetail}) for the
  * match under the cursor, the player whose line is nearest to it, then goes to the point's `href`.
  *
@@ -106,6 +107,8 @@ export class GbCompareChart extends HTMLElement {
   readonly #svg = draw("svg", { role: "img", part: "chart" });
   #series: readonly CompareSeries[] = [];
   #tiers: readonly TierLine[] = [];
+  // The players as drawn (see #drawn), worked out once a render: the cursor needs them at every move.
+  #players: readonly CompareSeries[] = [];
   // Where each player's points are drawn, the stops between them, and the one the cursor is on
   // (-1: none) with the player it would open.
   #lines: Spot[][] = [];
@@ -199,40 +202,36 @@ export class GbCompareChart extends HTMLElement {
     }));
   }
 
-  #fillKey(series: readonly CompareSeries[]): void {
-    this.#key.replaceChildren(
-      ...series.map((one, n) => {
-        const item = document.createElement("li");
-        const swatch = document.createElement("i");
-        swatch.className = `sw s${n}`;
-        item.append(swatch, one.name);
-        return item;
-      }),
-    );
-  }
-
   #render(): void {
     // A redraw keeps the SVG, so a keyboard user keeps focus and the stop they're on.
     const svg = this.#svg;
     const kept = this.#root.activeElement === svg ? this.#picked : -1;
     this.#hide();
     const series = this.#drawn();
+    this.#players = series;
     const all = series.flatMap((one) => one.points);
     svg.replaceChildren();
-    this.#fillKey(series);
+    this.#key.replaceChildren(...keyItems(series));
     this.#key.hidden = all.length === 0;
     svg.style.display = all.length ? "" : "none";
-    if (all.length === 0) {
-      svg.removeAttribute("tabindex");
-      return;
-    }
+    svg.toggleAttribute("tabindex", all.length > 0);
+    if (all.length === 0) return;
 
     // happy-dom and a box not laid out yet have no width: draw at a likely one, then again on resize.
     this.#width = this.clientWidth;
     const width = this.#width || 600;
     const height = Number(this.getAttribute("height")) || (width < 480 ? 180 : 240);
-    const names = this.#names(series, width);
-    const room = { ...pad, right: names.room, bottom: pad.bottom + (this.#byTime ? axisRoom : 0) };
+    // The names at the lines' ends; the key above the chart has them whole.
+    const names = fitEndNames(
+      svg,
+      series.map(({ name }) => name),
+      width < 480 ? 10 : 14,
+    );
+    const room = {
+      ...pad,
+      right: 12 + names.room,
+      bottom: pad.bottom + (this.#byTime ? axisRoom : 0),
+    };
     const scale = chartScale(
       all.map((point) => point.rating),
       { thresholds: this.#tiers.map((tier) => tier.threshold) },
@@ -245,24 +244,19 @@ export class GbCompareChart extends HTMLElement {
     for (const [name, value] of Object.entries({ width, height, tabindex: 0 }))
       svg.setAttribute(name, String(value));
     svg.classList.toggle("links", links);
-    svg.setAttribute("aria-label", this.#label(series, links));
+    const said = { label: this.getAttribute("label"), byTime: this.#byTime, links };
+    svg.setAttribute("aria-label", summary(series, said));
 
     const box = { width, height, pad: room, lines: () => this.#vertices() };
     const tierLines = this.#tiers
       .filter((tier) => tier.threshold > scale.lo && tier.threshold < scale.hi)
       .map((tier) => tierLine(tier, y(tier.threshold), box));
-    const cursor = draw("g", { class: "cursor", display: "none" });
-    cursor.append(
-      draw("line", { y1: room.top, y2: height - room.bottom }),
-      ...series.map((_, n) => draw("circle", { class: `dot s${n}`, r: 4.5 })),
-    );
-
     svg.append(
       gridLines(scale.ticks, y, { width, pad: room }),
       axis.group,
       ...tierLines.map((tier) => tier.group),
       ...series.map((_, n) => this.#line(n, names.text[n] ?? "")),
-      cursor,
+      cursorMarks(series.length, room.top, height - room.bottom),
     );
     // The names stay above the dates, if there are any.
     spreadEndNames(
@@ -271,20 +265,13 @@ export class GbCompareChart extends HTMLElement {
     );
     for (const tier of tierLines) tier.fit();
     axis.fit();
-    if (kept >= 0) this.#show(kept, this.#owner);
+    if (kept >= 0) this.#showAgain(kept);
   }
 
-  // The room on the right for the names at the lines' ends: as wide as the longest, up to 14 letters
-  // (10 on a phone). The key above the chart has them whole.
-  #names(series: readonly CompareSeries[], width: number): { text: string[]; room: number } {
-    const limit = width < 480 ? 10 : 14;
-    const text = series.map(({ name }) =>
-      name.length > limit ? `${name.slice(0, limit - 1)}…` : name,
-    );
-    // The names are sized in rem: a page with larger text needs more room for them.
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const letter = 6.4 * (rem / 16);
-    return { text, room: 12 + Math.max(0, ...text.map((name) => name.length)) * letter };
+  /** Back to a stop after a redraw. The player it was on may have no match there any more. */
+  #showAgain(stop: number): void {
+    const still = this.#stops[stop]?.own[this.#owner];
+    this.#show(stop, still ? this.#owner : this.#nearestOwner(stop));
   }
 
   /**
@@ -338,21 +325,6 @@ export class GbCompareChart extends HTMLElement {
     label.textContent = name;
     group.append(label);
     return group;
-  }
-
-  #label(series: readonly CompareSeries[], links: boolean): string {
-    const own = this.getAttribute("label")?.trim();
-    const where = series
-      .filter(({ points }) => points.length)
-      .map(
-        ({ name, points }) =>
-          `${name} from ${format.format(points[0]?.rating ?? 0)} to ${format.format(points.at(-1)?.rating ?? 0)}`,
-      )
-      .join("; ");
-    const summary =
-      (own && (/[.!?]$/.test(own) ? own : `${own}.`)) ||
-      `Ratings ${this.#byTime ? "over time" : "by match"}: ${where}.`;
-    return `${summary} Arrow keys step through the points${links ? ", Enter opens one" : ""}.`;
   }
 
   #listen(svg: SVGSVGElement): void {
@@ -410,6 +382,11 @@ export class GbCompareChart extends HTMLElement {
     return best >= 0 ? best : here.index.findIndex((index) => index >= 0);
   }
 
+  /** The players with a match of their own at a stop. */
+  #ownersAt(stop: number): number[] {
+    return (this.#stops[stop]?.own ?? []).flatMap((own, n) => (own ? [n] : []));
+  }
+
   #keys(event: KeyboardEvent): void {
     const lastIndex = this.#stops.length - 1;
     const from = this.#picked < 0 ? lastIndex + 1 : this.#picked;
@@ -424,6 +401,13 @@ export class GbCompareChart extends HTMLElement {
       event.preventDefault();
       const stop = Math.max(0, Math.min(lastIndex, move));
       this.#show(stop, this.#nearestOwner(stop), true);
+    } else if ((event.key === "ArrowUp" || event.key === "ArrowDown") && this.#picked >= 0) {
+      // Players who share the stop: up and down choose whose match Enter opens.
+      event.preventDefault();
+      const owners = this.#ownersAt(this.#picked);
+      const step = event.key === "ArrowDown" ? 1 : owners.length - 1;
+      const next = owners[(owners.indexOf(this.#owner) + step) % owners.length];
+      this.#show(this.#picked, next ?? this.#owner, true);
     } else if ((event.key === "Enter" || event.key === " ") && this.#picked >= 0) {
       event.preventDefault();
       this.open(this.#owner, this.#indexAt(this.#picked, this.#owner));
@@ -435,7 +419,7 @@ export class GbCompareChart extends HTMLElement {
 
   /** Opens a player's match: fires `open`, then goes to its `href` unless the event was canceled. */
   open(series: number, index: number): void {
-    const point = this.#drawn()[series]?.points[index];
+    const point = this.#players[series]?.points[index];
     if (!point) return;
     const detail: CompareOpenDetail = { series, index, point };
     const proceed = this.dispatchEvent(
@@ -454,7 +438,7 @@ export class GbCompareChart extends HTMLElement {
     const [line, ...dots] = cursor.children;
     line?.setAttribute("x1", String(stop.x));
     line?.setAttribute("x2", String(stop.x));
-    const series = this.#drawn();
+    const series = this.#players;
     // Over time the dot sits on the player's rating then, which is the stop's x, not their match's.
     series.forEach((_, n) => {
       const spot = this.#lines[n]?.[stop.index[n] ?? -1];
@@ -466,19 +450,13 @@ export class GbCompareChart extends HTMLElement {
     });
 
     const when = this.#byTime ? whenFormat.format(stop.at) : `Match ${stop.at + 1}`;
-    const rows = series.map(({ name, points }, n) => {
-      const point = points[stop.index[n] ?? -1];
-      const row = span("row", "");
-      const swatch = document.createElement("i");
-      swatch.className = `sw s${n}`;
-      const rating = document.createElement("b");
-      rating.textContent = point ? format.format(point.rating) : "–";
-      row.append(swatch, name, rating);
-      return { row, text: `${name} ${point ? format.format(point.rating) : "not yet"}` };
-    });
+    const rows = ratingRows(series, stop);
     this.#tip.replaceChildren(span("when", when), ...rows.map(({ row }) => row));
     const point = series[owner]?.points[this.#indexAt(stopIndex, owner)];
-    if (point?.href) this.#tip.append(span("go", "Open match →"));
+    // Whose match it is, when more than one player has one here.
+    const shared = this.#ownersAt(stopIndex).length > 1;
+    const whose = shared ? `${series[owner]?.name}'s match` : "match";
+    if (point?.href) this.#tip.append(span("go", `Open ${whose} →`));
     const wasShown = !this.#tip.hidden;
     this.#tip.hidden = false;
 
@@ -488,7 +466,12 @@ export class GbCompareChart extends HTMLElement {
     const left = stop.x + 12 + this.#tip.offsetWidth > width ? stop.x - room : stop.x + 12;
     const top = this.#svg.getBoundingClientRect().top - this.getBoundingClientRect().top + pad.top;
     moveTip(this.#tip, Math.max(0, left), top, wasShown);
-    if (announce) this.#said.textContent = `${when}: ${rows.map(({ text }) => text).join(", ")}`;
+    if (!announce) return;
+    const opens =
+      shared && point?.href
+        ? `. Enter opens ${point.label ?? "the match"}, ${series[owner]?.name}`
+        : "";
+    this.#said.textContent = `${when}: ${rows.map(({ text }) => text).join(", ")}${opens}`;
   }
 
   #hide(): void {
