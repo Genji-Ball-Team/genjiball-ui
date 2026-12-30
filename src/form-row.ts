@@ -1,23 +1,27 @@
 import { ordinal } from "./chart-scale.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { enter } from "./motion.js";
 
 const styles = `gb-form-row { display: block; }
 gb-form-row[hidden] { display: none; }
 gb-form-row > ul { display: flex; flex-wrap: wrap; gap: 4px; margin: 0; padding: 0; list-style: none; }
 gb-form-row a {
-  display: grid; place-items: center; inline-size: 24px; block-size: 24px; border-radius: var(--r-chip);
-  background: var(--raised); color: var(--soft); font-size: var(--small-size); font-weight: 600; line-height: 1;
-  font-variant-numeric: tabular-nums; text-decoration: none; -webkit-tap-highlight-color: transparent;
+  display: grid; place-items: center; inline-size: 32px; block-size: 32px; border-radius: var(--r-chip);
+  background: var(--raised); color: var(--soft); font-size: var(--body-size); font-weight: 600; line-height: 1;
+  font-stretch: var(--title-width); font-variant-numeric: tabular-nums; text-decoration: none;
+  transition: background-color var(--press-duration), translate var(--press-duration) var(--move-ease);
+  -webkit-tap-highlight-color: transparent;
 }
-gb-form-row a:hover { background: var(--line); color: var(--fg); }
+gb-form-row a:hover { translate: 0 -2px; background: var(--line); color: var(--fg); }
 gb-form-row a:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 /* A win is filled with up and has dark text; the number says the place either way. */
 gb-form-row a[data-won] { background: var(--up); color: var(--bg); font-weight: 700; }
 gb-form-row a[data-won]:hover { background: color-mix(in oklch, var(--up) 80%, var(--fg)); color: var(--bg); }
 gb-form-row > p { margin: 0; color: var(--muted); font-size: var(--body-size); }
 /* Tap targets on phones and tablets: at least 40px. */
-@media (pointer: coarse) { gb-form-row a { inline-size: 40px; block-size: 40px; font-size: var(--body-size); } }`;
+@media (pointer: coarse) { gb-form-row a { inline-size: 40px; block-size: 40px; } }
+@media (prefers-reduced-motion: reduce) { gb-form-row a { transition: none; } gb-form-row a:hover { translate: none; } }`;
 
 const adoptStyles = lightStyles(styles);
 
@@ -45,12 +49,14 @@ export interface FormResult {
  *   name for screen readers and as its tooltip. A win (place 1) is filled with `up` and has dark
  *   text; the others are on `raised`. The number carries the meaning, so colour is never the only cue.
  * - `label`: what the row is, for screen readers; "Recent form" by default.
+ * - The first results rise in one after another; later ones just show.
  * - `empty`: the muted line shown when there are no results; "No matches yet." by default.
  */
 export class GbFormRow extends HTMLElement {
   static readonly observedAttributes = ["label", "empty"];
 
   #results: FormResult[] = [];
+  #entered = false;
 
   constructor() {
     super();
@@ -99,6 +105,8 @@ export class GbFormRow extends HTMLElement {
       list.append(item);
     }
     this.replaceChildren(list);
+    if (!this.#entered) enter(list);
+    this.#entered = true;
   }
 }
 

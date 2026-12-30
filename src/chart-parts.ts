@@ -7,6 +7,7 @@ import {
   timeTicks,
 } from "./chart-scale.js";
 import type { Tier } from "./chip.js";
+import { motionAllowed, whenSeen } from "./motion.js";
 import { srOnly } from "./visually-hidden.js";
 
 /** A tier threshold: a dashed line in the tier's colour with its chip. */
@@ -39,6 +40,8 @@ export const tipStyles = `.tip {
   color: var(--fg); font-size: var(--small-size); font-variant-numeric: tabular-nums; line-height: 1.35; white-space: nowrap;
   pointer-events: none; transition: opacity var(--fade-duration);
 }
+/* From one point to the next it glides; the first time it just shows where it is. */
+.tip.glide { transition: opacity var(--fade-duration), translate var(--press-duration) var(--move-ease); }
 .tip[hidden] { display: flex; opacity: 0; visibility: hidden; }
 .meta { color: var(--muted); }
 .up { color: var(--up); }
@@ -46,7 +49,7 @@ export const tipStyles = `.tip {
 .none { color: var(--muted); }
 .go { color: var(--green); font-size: var(--small-size); font-weight: 650; }
 .gb-sr { ${srOnly} }
-@media (prefers-reduced-motion: reduce) { .tip { transition: none; } }`;
+@media (prefers-reduced-motion: reduce) { .tip, .tip.glide { transition: none; } }`;
 
 // What the line charts share: a recessive grid and axis, the tier lines and chips in their tier's
 // colour and the green cursor (brand.md, Charts).
@@ -56,9 +59,16 @@ svg.links { cursor: pointer; }
 .grid line { stroke: var(--line); }
 .grid text { fill: var(--muted); font-size: var(--label-size); font-variant-numeric: tabular-nums; }
 .tier line { stroke: var(--tier); stroke-dasharray: 4 4; }
-.tier rect { fill: color-mix(in oklch, var(--tier) 16%, var(--gb-chart-bg)); }
+.tier rect { fill: color-mix(in oklab, var(--tier) 18%, var(--gb-chart-bg)); }
 .tier text { fill: var(--tier); font-size: var(--chip-size); font-weight: 800; letter-spacing: 0.1em; }
 .cursor line { stroke: color-mix(in oklch, var(--green) 50%, transparent); }
+/* The lines draw left to right (\`drawIn\`): what's in a \`trace\` is uncovered, then its end shows. */
+svg.wait :is(.trace, .last, .name) { visibility: hidden; }
+svg.draw .trace { animation: trace var(--draw-duration) var(--move-ease) backwards; }
+svg.draw :is(.last, .name) { animation: land var(--move-duration) calc(var(--draw-duration) * 0.6) var(--move-ease) backwards; }
+@keyframes trace { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px); } }
+@keyframes land { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { svg.draw :is(.trace, .last, .name) { animation: none; } }
 ${tipStyles}`;
 
 export function draw<K extends keyof SVGElementTagNameMap>(
@@ -82,6 +92,50 @@ export function goTo(href: string): void {
     return;
   }
   if (["http:", "https:", location.protocol].includes(url.protocol)) location.assign(url.href);
+}
+
+/**
+ * Draws a chart's lines in once it's on screen (brand.md, Motion): call it when the chart gets new
+ * data, not on a resize. Until then the lines are hidden, the grid and axis already there. Returns
+ * the function that shows them at once instead.
+ */
+export function drawIn(chart: Element): () => void {
+  chart.classList.remove("wait", "draw");
+  if (!motionAllowed()) return () => undefined;
+  chart.classList.add("wait");
+  let ended: ReturnType<typeof setTimeout> | undefined;
+  const stop = whenSeen(chart, () => {
+    chart.classList.replace("wait", "draw");
+    // The class goes once the drawing is over, so a redraw on resize doesn't play it again.
+    ended = setTimeout(() => chart.classList.remove("draw"), drawnMs);
+  });
+  return () => {
+    stop();
+    clearTimeout(ended);
+    chart.classList.remove("wait", "draw");
+  };
+}
+
+// The line and then its end, with some room for a late first frame.
+const drawnMs = 1500;
+
+/** A line through `spots`, as a path in the group that `drawIn` uncovers. */
+export function trace(d: string, className: string): SVGGElement {
+  const group = draw("g", { class: "trace" });
+  group.append(draw("path", { class: className, d }));
+  return group;
+}
+
+export function linePath(spots: readonly Spot[]): string {
+  return spots
+    .map((spot, index) => `${index ? "L" : "M"}${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`)
+    .join("");
+}
+
+/** Moves a chart's tooltip to `x`, `y`, gliding there when it was already showing. */
+export function moveTip(tip: HTMLElement, x: number, y: number, wasShown: boolean): void {
+  tip.classList.toggle("glide", wasShown);
+  tip.style.translate = `${x}px ${y}px`;
 }
 
 export function span(className: string, text: string): HTMLSpanElement {

@@ -5,9 +5,11 @@ import {
   axisRoom,
   chartStyles,
   draw,
+  drawIn,
   format,
   goTo,
   gridLines,
+  moveTip,
   plotPad as pad,
   span,
   tierLine,
@@ -55,6 +57,9 @@ const styles = `:host {
 :host([direction="down"]) { --gb-chart-line: var(--down); }
 ${chartStyles}
 .line { fill: none; stroke: var(--gb-chart-line); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.area { fill: url(#fade); }
+.fade { stop-color: var(--gb-chart-line); stop-opacity: 0.14; }
+.fade.end { stop-opacity: 0; }
 .last { fill: var(--gb-chart-line); stroke: var(--gb-chart-bg); stroke-width: 2; }
 .cursor circle { fill: var(--green); stroke: var(--gb-chart-bg); stroke-width: 2; }`;
 
@@ -90,6 +95,7 @@ export class GbRatingChart extends HTMLElement {
   #picked = -1;
   #width = 0;
   #resize: ResizeObserver | undefined;
+  #stopDrawing: (() => void) | undefined;
 
   constructor() {
     super();
@@ -108,6 +114,7 @@ export class GbRatingChart extends HTMLElement {
 
   connectedCallback(): void {
     this.#render();
+    this.#draw();
     if (typeof ResizeObserver === "undefined") return;
     this.#resize = new ResizeObserver(() => {
       if (this.clientWidth !== this.#width) this.#render();
@@ -118,6 +125,7 @@ export class GbRatingChart extends HTMLElement {
   disconnectedCallback(): void {
     this.#resize?.disconnect();
     this.#resize = undefined;
+    this.#stopDrawing?.();
   }
 
   attributeChangedCallback(): void {
@@ -130,7 +138,9 @@ export class GbRatingChart extends HTMLElement {
 
   set points(points: readonly RatingPoint[]) {
     this.#points = points.filter((point) => Number.isFinite(point.rating));
-    if (this.isConnected) this.#render();
+    if (!this.isConnected) return;
+    this.#render();
+    this.#draw();
   }
 
   get tiers(): readonly TierLine[] {
@@ -140,6 +150,11 @@ export class GbRatingChart extends HTMLElement {
   set tiers(tiers: readonly TierLine[]) {
     this.#tiers = tiers;
     if (this.isConnected) this.#render();
+  }
+
+  #draw(): void {
+    this.#stopDrawing?.();
+    this.#stopDrawing = this.#points.length ? drawIn(this.#svg) : undefined;
   }
 
   /** The change shown for a point: its own, or the difference from the point before. */
@@ -203,6 +218,7 @@ export class GbRatingChart extends HTMLElement {
     svg.append(
       grid,
       axis.group,
+      this.#area(box.top, height - box.bottom),
       ...tierLines.map((tier) => tier.group),
       ...this.#line(box.top, height - box.bottom),
     );
@@ -211,14 +227,35 @@ export class GbRatingChart extends HTMLElement {
     if (kept >= 0) this.#show(kept);
   }
 
+  #path(): string {
+    return this.#spots
+      .map((spot, index) => `${index ? "L" : "M"}${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`)
+      .join("");
+  }
+
+  /** The line's colour under it, fading out from `top` to `bottom`. */
+  #area(top: number, bottom: number): SVGGElement {
+    const group = draw("g", { class: "trace" });
+    const fade = draw("linearGradient", {
+      id: "fade",
+      gradientUnits: "userSpaceOnUse",
+      x1: 0,
+      x2: 0,
+      y1: top,
+      y2: bottom,
+    });
+    fade.append(draw("stop", { class: "fade" }), draw("stop", { class: "fade end", offset: 1 }));
+    const [first, last] = [this.#spots[0], this.#spots.at(-1)];
+    const d = `${this.#path()}V${bottom}H${first?.x ?? 0}Z`;
+    group.append(fade);
+    if (first !== last) group.append(draw("path", { class: "area", d }));
+    return group;
+  }
+
   /** The rating line, the dot at its end and the cursor, which reaches from `top` to `bottom`. */
   #line(top: number, bottom: number): SVGElement[] {
-    const line = draw("path", {
-      class: "line",
-      d: this.#spots
-        .map((spot, index) => `${index ? "L" : "M"}${spot.x.toFixed(1)} ${spot.y.toFixed(1)}`)
-        .join(""),
-    });
+    const line = draw("g", { class: "trace" });
+    line.append(draw("path", { class: "line", d: this.#path() }));
     const end = this.#spots.at(-1) ?? { x: 0, y: 0 };
     const dot = draw("circle", { class: "last", cx: end.x, cy: end.y, r: 4 });
     const cursor = draw("g", { class: "cursor", display: "none" });
@@ -354,6 +391,7 @@ export class GbRatingChart extends HTMLElement {
     }
     this.#tip.replaceChildren(span("meta", meta.join(" · ")), value);
     if (point.href) this.#tip.append(span("go", "Open match →"));
+    const wasShown = !this.#tip.hidden;
     this.#tip.hidden = false;
 
     // Above the point, inside the box; below it when there's no room above.
@@ -363,7 +401,7 @@ export class GbRatingChart extends HTMLElement {
       width - this.#tip.offsetWidth,
     );
     const above = spot.y - this.#tip.offsetHeight - 10;
-    this.#tip.style.translate = `${Math.max(0, left)}px ${above < 0 ? spot.y + 12 : above}px`;
+    moveTip(this.#tip, Math.max(0, left), above < 0 ? spot.y + 12 : above, wasShown);
     if (announce)
       this.#said.textContent = `${meta.join(", ")}, ${format.format(point.rating)}${spoken}`;
   }

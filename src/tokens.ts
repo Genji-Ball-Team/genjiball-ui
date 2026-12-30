@@ -10,6 +10,8 @@ export const tokens = {
   raised: "oklch(21.4% 0.010 210)",
   line: "oklch(24% 0.011 210)",
   border: "oklch(28% 0.012 210)",
+  // The lit key: the chosen option of a segmented control.
+  key: "oklch(33% 0.014 210)",
   "control-border": "oklch(52% 0.012 210)",
   muted: "oklch(63% 0.012 210)",
   soft: "oklch(80% 0.008 210)",
@@ -48,9 +50,9 @@ export const tokens = {
 
   // Type: Saira only. Width does the work: condensed for labels, headings and big numbers.
   font: "Saira, system-ui, sans-serif",
-  "display-size": "2.4rem",
-  "display-weight": "750",
-  "display-width": "78%",
+  "display-size": "3rem",
+  "display-weight": "800",
+  "display-width": "76%",
   "heading-size": "1.4rem",
   "heading-weight": "700",
   "heading-width": "80%",
@@ -85,6 +87,13 @@ export const tokens = {
   "delta-duration": "0.5s",
   "delta-delay": "0.15s",
   "fade-duration": "0.1s",
+  // Controls answering, the marker sliding, content arriving, charts drawing (brand.md, Motion).
+  "press-duration": "0.12s",
+  "move-duration": "0.24s",
+  "enter-duration": "0.32s",
+  "enter-step": "0.025s",
+  "draw-duration": "0.9s",
+  "move-ease": "cubic-bezier(0.2, 0.8, 0.2, 1)",
 } as const;
 
 export type TokenName = keyof typeof tokens;

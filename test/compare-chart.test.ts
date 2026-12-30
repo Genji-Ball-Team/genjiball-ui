@@ -62,7 +62,7 @@ afterEach(() => {
 
 test("each player has a line told apart by stroke, a name at its end and a place in the key", () => {
   const chart = make();
-  expect(svgOf(chart)?.querySelectorAll("g.s0 > .line, g.s1 > .line")).toHaveLength(2);
+  expect(svgOf(chart)?.querySelectorAll("g.s0 .line, g.s1 .line")).toHaveLength(2);
   expect(names(chart)).toEqual(["Ana", "Ben"]);
   expect(root(chart)?.querySelector(".key")?.textContent).toBe("AnaBen");
   expect(root(chart)?.querySelectorAll(".key .sw.s0, .key .sw.s1")).toHaveLength(2);
@@ -215,7 +215,7 @@ test("over time, a rating holds until the player's next match, drawn as steps", 
   key(chart, "ArrowRight");
   expect(said?.textContent).toMatch(/Ana 1,830, Ben 1,700$/);
   // Three points make five corners: each step is a flat run then a rise.
-  const d = svgOf(chart)?.querySelector("g.s0 > .line")?.getAttribute("d") ?? "";
+  const d = svgOf(chart)?.querySelector("g.s0 .line")?.getAttribute("d") ?? "";
   expect(d.match(/L/g)).toHaveLength(4);
 });
 

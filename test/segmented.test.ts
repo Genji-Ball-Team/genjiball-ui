@@ -112,7 +112,7 @@ test("options added later are set up", async () => {
   expect(element.options[1]?.getAttribute("role")).toBe("radio");
 });
 
-test("the chosen option is on raised in full text with the active bar, with no hard-coded colour", () => {
+test("the chosen option is a lit key, with no hard-coded colour", () => {
   make(buttons);
   const css = document.adoptedStyleSheets
     .flatMap((sheet) => [...sheet.cssRules])
@@ -121,8 +121,7 @@ test("the chosen option is on raised in full text with the active bar, with no h
   expect(css).toContain("aria-checked");
   expect(css).toContain("aria-current");
   expect(css).toMatch(/var\(--panel\)/);
-  expect(css).toMatch(/var\(--control-border\)/);
-  expect(css).toMatch(/::after \{[^}]*background: var\(--green\)/);
+  expect(css).toMatch(/::before \{[^}]*background: var\(--key\)/);
   expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|oklch\(|rgb\(/i);
 });
 

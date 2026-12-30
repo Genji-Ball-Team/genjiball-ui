@@ -1,6 +1,6 @@
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
-import { follow, lower, raise, surfaceStyles } from "./overlay.js";
+import { fadeKeyframes, follow, lower, raise, surfaceStyles } from "./overlay.js";
 
 /** How long the pointer rests on a control before its tooltip shows. */
 export const showDelayMs = 400;
@@ -16,6 +16,7 @@ gb-tooltip[hidden] { display: none; }
   font-size: var(--small-size); line-height: 1.35; overflow-wrap: anywhere;
 }
 .gb-tooltip-tip[hidden] { display: none; }
+${fadeKeyframes}
 @media (prefers-reduced-motion: reduce) { .gb-tooltip-tip { animation: none; } }`;
 
 const adopt = lightStyles(styles);

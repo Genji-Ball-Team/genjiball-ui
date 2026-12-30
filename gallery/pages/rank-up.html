@@ -1,0 +1,34 @@
+<!-- <gb-rank-up> is made by rankUp(). -->
+<section class="g-section">
+  <h2>A new tier</h2>
+  <div class="g-stack">
+    <gb-segmented id="tier" label="Tier" value="1">
+      <button value="1">Apprentice</button>
+      <button value="4">Ascendant</button>
+      <button value="5">Champion</button>
+      <button value="6">Sovereign</button>
+    </gb-segmented>
+    <div class="g-row">
+      <gb-button variant="primary" id="play">Play</gb-button>
+      <gb-button id="first">First tier</gb-button>
+    </div>
+  </div>
+</section>
+
+<script type="module">
+  import { rankUp } from "./ui/rank-up.js";
+  import { tiers } from "./ui/chip.js";
+  const named = (tier) => ({ tier, label: tier[0].toUpperCase() + tier.slice(1) });
+  const starts = [1000, 1300, 1600, 1900, 2100, 2300, 2500];
+  document.getElementById("play").addEventListener("click", () => {
+    const at = Number(document.getElementById("tier").value);
+    rankUp({
+      from: named(tiers[at - 1]),
+      to: named(tiers[at]),
+      rating: { from: starts[at] - 27, to: starts[at] + 14 },
+    });
+  });
+  document
+    .getElementById("first")
+    .addEventListener("click", () => rankUp({ to: named(tiers[0]), rating: { from: 983, to: 1012 } }));
+</script>

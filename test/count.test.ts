@@ -137,3 +137,10 @@ test("the numbers in between are hidden from screen readers", () => {
     "true",
   );
 });
+
+test("plain writes the number with no thousands separator, also for screen readers", () => {
+  const element = make("1842");
+  element.setAttribute("plain", "");
+  expect(shown(element)).toBe("1842");
+  expect(spoken(element)).toBe("1842");
+});

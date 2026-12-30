@@ -1,5 +1,6 @@
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { slideMarker } from "./motion.js";
 import { itemStyles, rowStyles } from "./nav-styles.js";
 
 const styles = `gb-tabs { display: block; }
@@ -138,7 +139,9 @@ export class GbTabs extends HTMLElement {
     if (!tab || tab.disabled) return;
     tab.focus();
     if (index === this.selected) return;
+    const before = this.tabs[this.selected];
     this.selected = index;
+    slideMarker(before, tab);
     this.dispatchEvent(new Event("change", { bubbles: true }));
   }
 

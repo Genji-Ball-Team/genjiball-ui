@@ -1,5 +1,6 @@
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { slideMarker } from "./motion.js";
 import { segmentedStyles } from "./nav-styles.js";
 import { optionValue } from "./option-value.js";
 
@@ -119,7 +120,9 @@ export class GbSegmented extends HTMLElement {
     button.focus();
     const value = optionValue(button);
     if (value === this.value) return;
+    const before = this.#chosen();
     this.value = value;
+    slideMarker(before, button);
     this.dispatchEvent(new Event("change", { bubbles: true }));
   }
 

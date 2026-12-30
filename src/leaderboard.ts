@@ -1,6 +1,6 @@
-import { tiers } from "./chip.js";
 import { defineElement } from "./define.js";
 import { lightStyles } from "./light-styles.js";
+import { tierRules } from "./tiers.js";
 import { srOnly } from "./visually-hidden.js";
 
 // The rims turn by animating an angle, which only works once the browser knows it is one.
@@ -41,7 +41,7 @@ gb-leaderboard tbody > tr {
   border: 1.5px solid transparent; border-radius: var(--r); background: var(--gb-fill);
 }
 gb-leaderboard tbody > tr:nth-child(even) { --gb-fill: var(--raised); }
-${tiers.map((tier) => `gb-leaderboard tr[data-tier="${tier}"] { --gb-tier: var(--t-${tier}); }`).join("\n")}
+${tierRules((tier) => `gb-leaderboard tr[data-tier="${tier}"]`, "--gb-tier")}
 /* The tier bar: tier colour shows on the chip and here, never on text. */
 gb-leaderboard tbody > tr::before {
   content: ""; position: absolute; inset-inline-start: 3px; inset-block: 9px; inline-size: 3px; border-radius: 2px;
@@ -145,7 +145,7 @@ const roles: [selector: string, role: string][] = [
  * </gb-leaderboard>
  * ```
  *
- * - `data-tier` on a row: the tier bar's colour, one of the {@link tiers}.
+ * - `data-tier` on a row: the tier bar's colour, one of the `tiers`.
  * - `data-title` on a row: `god` or `demigod`, the title rows from the brand sheet. They are the only
  *   rows that move, and stand still under reduced motion.
  * - The player's name goes first in its cell, in an `<a>` or a `<span>`, so a long one can be cut

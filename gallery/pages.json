@@ -31,6 +31,12 @@
     "modules": ["chip-select"]
   },
   { "group": "Controls", "slug": "pager", "title": "Pager", "modules": ["pager"] },
+  {
+    "group": "Data",
+    "slug": "progress",
+    "title": "Progress",
+    "modules": ["progress", "chip", "button"]
+  },
   { "group": "Data", "slug": "form-row", "title": "Recent form", "modules": ["form-row"] },
   {
     "group": "Data",
@@ -76,6 +82,12 @@
     "slug": "motion",
     "title": "Motion",
     "modules": ["count", "slash", "delta", "stat", "panel", "chip", "button"]
+  },
+  {
+    "group": "Feedback",
+    "slug": "rank-up",
+    "title": "Rank-up",
+    "modules": ["rank-up", "button", "segmented"]
   },
   {
     "group": "Overlays",

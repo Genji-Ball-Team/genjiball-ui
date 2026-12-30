@@ -69,13 +69,13 @@ test("with no results it shows one muted line, which the app can reword", () => 
   expect(element.querySelector("p")).toBeNull();
 });
 
-test("squares are 24px with a 40px tap target, the win on up with dark text", () => {
+test("squares are 32px with a 40px tap target, the win on up with dark text", () => {
   make();
   const css = document.adoptedStyleSheets
     .flatMap((sheet) => [...sheet.cssRules])
     .map((rule) => rule.cssText)
     .join("\n");
-  expect(css).toMatch(/inline-size: 24px/);
+  expect(css).toMatch(/inline-size: 32px/);
   expect(css).toMatch(/pointer: coarse[\s\S]*inline-size: 40px/);
   expect(css).toMatch(/data-won\] \{[^}]*background: var\(--up\)[^}]*color: var\(--bg\)/);
   expect(css).not.toMatch(/#[0-9a-f]{3,8}\b|oklch\(|rgb\(/i);

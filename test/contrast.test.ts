@@ -35,6 +35,18 @@ describe.each(surfaces)("on %s", (surface) => {
   });
 });
 
+test("a segmented control's chosen option: its text, and told apart from the others by it", () => {
+  expect(contrastRatio(rgb("fg"), rgb("key"))).toBeGreaterThanOrEqual(text);
+  expect(contrastRatio(rgb("fg"), rgb("muted"))).toBeGreaterThanOrEqual(ui);
+});
+
+// The wash is at its strongest where a row's place and a player's name start.
+test.each(tiers)("%s wash: text over it", (tier) => {
+  const washed = blend(rgb(tier), rgb("panel"), 0.09);
+  for (const colour of ["fg", "soft", "muted"] as const)
+    expect(contrastRatio(rgb(colour), washed)).toBeGreaterThanOrEqual(text);
+});
+
 test("primary buttons: dark text on brand green", () => {
   expect(contrastRatio(rgb("bg"), rgb("green"))).toBeGreaterThanOrEqual(text);
 });
