@@ -8,6 +8,14 @@ export interface Box {
   height: number;
 }
 
+/** The part of the window that shows, in the same pixels: less than all of it above an on-screen keyboard or on a page pinched larger. */
+export interface View {
+  width: number;
+  height: number;
+  left?: number;
+  top?: number;
+}
+
 export interface Placement {
   x: number;
   y: number;
@@ -35,29 +43,37 @@ export const margin = 8;
 export function place(
   anchor: Box,
   size: { width: number; height: number },
-  view: { width: number; height: number },
+  view: View,
   { align = "start", rtl = false, gap = 6 }: PlaceOptions = {},
 ): Placement {
+  const { left: viewLeft = 0, top: viewTop = 0 } = view;
+  const viewRight = viewLeft + view.width;
+  const viewBottom = viewTop + view.height;
   const below = anchor.top + anchor.height + gap;
   const above = anchor.top - gap - size.height;
-  const fitsBelow = below + size.height <= view.height - margin;
-  const fitsAbove = above >= margin;
+  const fitsBelow = below + size.height <= viewBottom - margin;
+  const fitsAbove = above >= viewTop + margin;
   // When neither fits, the side with more room.
-  const roomBelow = view.height - (anchor.top + anchor.height);
-  const side = fitsBelow || (!fitsAbove && roomBelow >= anchor.top) ? "bottom" : "top";
+  const roomBelow = viewBottom - (anchor.top + anchor.height);
+  const side = fitsBelow || (!fitsAbove && roomBelow >= anchor.top - viewTop) ? "bottom" : "top";
   let x: number;
   if (align === "center") x = anchor.left + (anchor.width - size.width) / 2;
   else {
     const left = anchor.left;
     const right = anchor.left + anchor.width - size.width;
     // The start edge, or the end edge when that's the only one that fits.
-    const fits = (value: number) => value >= margin && value + size.width <= view.width - margin;
+    const fits = (value: number) =>
+      value >= viewLeft + margin && value + size.width <= viewRight - margin;
     const [first, second] = rtl ? [right, left] : [left, right];
     x = !fits(first) && fits(second) ? second : first;
   }
   return {
-    x: clamp(x, margin, view.width - margin - size.width),
-    y: clamp(side === "bottom" ? below : above, margin, view.height - margin - size.height),
+    x: clamp(x, viewLeft + margin, viewRight - margin - size.width),
+    y: clamp(
+      side === "bottom" ? below : above,
+      viewTop + margin,
+      viewBottom - margin - size.height,
+    ),
     side,
   };
 }
@@ -65,22 +81,38 @@ export function place(
 // Too big for the window: keep the start edge in view.
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
+/** What of the window shows now. */
+function currentView(): Required<View> {
+  const seen = window.visualViewport;
+  if (seen)
+    return { left: seen.offsetLeft, top: seen.offsetTop, width: seen.width, height: seen.height };
+  const width = document.documentElement.clientWidth || innerWidth;
+  return { left: 0, top: 0, width, height: innerHeight };
+}
+
 /**
  * Keeps `overlay` (a `position: fixed` element) placed next to `anchor` while the page scrolls or
- * resizes, or the overlay changes size. Returns the function that stops it.
+ * resizes, or the overlay changes size. Returns the function that stops it. For the overlay's own
+ * size it sets `--gb-view-width` and `--gb-view-height` (what shows of the window) and `--gb-room` (the
+ * height left beside the anchor, on the side with more).
  */
 export function follow(
   overlay: HTMLElement,
   anchor: Element,
   options: PlaceOptions = {},
 ): () => void {
+  const { gap = 6 } = options;
   const update = () => {
-    const spot = place(
-      anchor.getBoundingClientRect(),
-      overlay.getBoundingClientRect(),
-      { width: document.documentElement.clientWidth || innerWidth, height: innerHeight },
-      { ...options, rtl: getComputedStyle(anchor).direction === "rtl" },
-    );
+    const box = anchor.getBoundingClientRect();
+    const view = currentView();
+    const room = Math.max(box.top - view.top, view.top + view.height - box.bottom) - gap - margin;
+    const sizes = { "view-width": view.width, "view-height": view.height, room };
+    for (const [name, size] of Object.entries(sizes))
+      overlay.style.setProperty(`--gb-${name}`, `${Math.floor(size)}px`);
+    const spot = place(box, overlay.getBoundingClientRect(), view, {
+      ...options,
+      rtl: getComputedStyle(anchor).direction === "rtl",
+    });
     overlay.style.left = `${Math.round(spot.x)}px`;
     overlay.style.top = `${Math.round(spot.y)}px`;
     overlay.dataset.side = spot.side;
@@ -90,11 +122,16 @@ export function follow(
   // Capture, so scrolling any box the anchor sits in moves the overlay too.
   addEventListener("scroll", update, { capture: true, passive: true });
   addEventListener("resize", update);
+  // The keyboard and pinching change what shows of the page, not its size.
+  window.visualViewport?.addEventListener("resize", update);
+  window.visualViewport?.addEventListener("scroll", update);
   const resized = typeof ResizeObserver === "function" ? new ResizeObserver(update) : undefined;
   resized?.observe(overlay);
   return () => {
     removeEventListener("scroll", update, { capture: true });
     removeEventListener("resize", update);
+    window.visualViewport?.removeEventListener("resize", update);
+    window.visualViewport?.removeEventListener("scroll", update);
     resized?.disconnect();
   };
 }
@@ -130,7 +167,7 @@ export const surfaceStyles = `position: fixed; inset: auto; margin: 0; box-sizin
 /** Below its anchor an overlay comes down 4px, above it up (`--gb-from`, set by `follow`). */
 export const fadeKeyframes = `@keyframes gb-overlay-in { from { opacity: 0; translate: 0 var(--gb-from, -4px); } }`;
 
-const panelStyles = `.gb-overlay-panel { ${surfaceStyles} z-index: 1000; max-inline-size: calc(100vw - ${2 * margin}px); max-block-size: calc(100vh - ${2 * margin}px); overflow: auto; }
+const panelStyles = `.gb-overlay-panel { ${surfaceStyles} z-index: 1000; max-inline-size: calc(var(--gb-view-width, 100vw) - ${2 * margin}px); max-block-size: calc(var(--gb-view-height, 100vh) - ${2 * margin}px); overflow: auto; overscroll-behavior: contain; }
 .gb-overlay-panel[hidden] { display: none; }
 ${fadeKeyframes}
 @media (prefers-reduced-motion: reduce) { .gb-overlay-panel { animation: none; } }`;
@@ -195,13 +232,13 @@ export class AnchoredOverlay extends HTMLElement {
   /** Opens the panel and fires `open`. */
   show(): void {
     const { trigger, panel } = this;
-    if (this.#open || !trigger || !panel) return;
+    if (this.#open || !trigger || !panel || !this.isConnected) return;
     this.#open = true;
     this.sync();
     raise(panel);
     this.#stop = follow(panel, trigger);
     document.addEventListener("pointerdown", this.#onOutside, true);
-    this.dispatchEvent(new Event("open", { bubbles: true }));
+    this.dispatchEvent(new Event("open"));
     this.focusPanel(panel);
   }
 
@@ -216,7 +253,7 @@ export class AnchoredOverlay extends HTMLElement {
     if (panel) lower(panel);
     this.sync();
     if (returnFocus) trigger?.focus();
-    this.dispatchEvent(new Event("close", { bubbles: true }));
+    this.dispatchEvent(new Event("close"));
   }
 
   toggle(): void {
@@ -231,10 +268,15 @@ export class AnchoredOverlay extends HTMLElement {
 
   /** Puts focus in the panel once it's open. */
   protected focusPanel(panel: HTMLElement): void {
-    const first = panel.querySelector<HTMLElement>(
+    const controls = panel.querySelectorAll<HTMLElement>(
       'a[href], button:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"]), gb-button:not([disabled])',
     );
-    (first ?? panel).focus();
+    const root = this.getRootNode() as Document | ShadowRoot;
+    // One that's hidden doesn't take it: on to the next, and to the panel itself when none does.
+    for (const control of [...controls, panel]) {
+      control.focus();
+      if (panel.contains(root.activeElement)) return;
+    }
   }
 
   /** Sets the roles, names and state on the button and panel. */

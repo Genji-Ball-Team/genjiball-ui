@@ -1,9 +1,17 @@
 import "./chip.js";
 import { defineElement, upgradeProperties } from "./define.js";
 import { lightStyles } from "./light-styles.js";
-import { iconSvg } from "./icons.js";
 import { follow, lower, raise } from "./overlay.js";
-import { maxResults, optionRow } from "./search-parts.js";
+import {
+  countText,
+  isTyping,
+  maxResults,
+  noteText,
+  optionRow,
+  refines,
+  searchParts,
+  setCombobox,
+} from "./search-parts.js";
 import type { SearchItem, SearchQuery } from "./search-parts.js";
 import { styles } from "./search-styles.js";
 
@@ -68,14 +76,10 @@ export class GbSearch extends HTMLElement {
   ];
 
   readonly #id = `gb-search-${nextId++}`;
-  readonly #label = document.createElement("label");
-  readonly #box = document.createElement("div");
-  readonly #input = document.createElement("input");
-  readonly #hint = document.createElement("kbd");
-  readonly #popup = document.createElement("div");
-  readonly #list = document.createElement("ul");
-  readonly #note = document.createElement("p");
-  readonly #live = document.createElement("span");
+  readonly #parts = searchParts(this.#id);
+  readonly #input = this.#parts.input;
+  readonly #popup = this.#parts.popup;
+  readonly #list = this.#parts.list;
   #items: readonly SearchItem[] = [];
   // The query the items answer, which the highlight follows; undefined until something answers.
   #answered: string | undefined;
@@ -85,36 +89,16 @@ export class GbSearch extends HTMLElement {
   #shown = false;
   #request = 0;
   #controller: AbortController | undefined;
+  // Whether `loading` is on for its own query, rather than set by the app.
+  #asking = false;
   #timer: ReturnType<typeof setTimeout> | undefined;
   #stop: (() => void) | undefined;
 
   constructor() {
     super();
-    const id = this.#id;
-    this.#label.className = "gb-search-label";
-    this.#label.htmlFor = `${id}-input`;
-    this.#box.className = "gb-search-box";
-    this.#input.id = `${id}-input`;
-    this.#input.type = "search";
-    this.#input.autocomplete = "off";
-    this.#input.spellcheck = false;
-    this.#input.enterKeyHint = "search";
-    this.#input.setAttribute("autocapitalize", "off");
-    this.#hint.setAttribute("aria-hidden", "true");
-    this.#popup.className = "gb-search-popup";
-    this.#popup.hidden = true;
     // Clicking the list must not take focus from the box.
     this.#popup.addEventListener("mousedown", (event) => event.preventDefault());
     this.#popup.addEventListener("click", this.#onPopupClick);
-    this.#list.className = "gb-search-list";
-    this.#list.id = `${id}-list`;
-    this.#list.setAttribute("role", "listbox");
-    this.#note.className = "gb-search-note";
-    this.#live.className = "gb-search-live";
-    this.#live.setAttribute("role", "status");
-    this.#popup.append(this.#list, this.#note);
-    this.#box.insertAdjacentHTML("afterbegin", iconSvg("search"));
-    this.#box.append(this.#input, this.#hint);
     this.#input.addEventListener("input", this.#onInput);
     this.#input.addEventListener("keydown", this.#onKeydown);
     this.#input.addEventListener("focus", () => {
@@ -131,21 +115,31 @@ export class GbSearch extends HTMLElement {
 
   connectedCallback(): void {
     adoptStyles(this.getRootNode());
-    this.append(this.#label, this.#box, this.#popup, this.#live);
+    const { label, box, live } = this.#parts;
+    this.append(label, box, this.#popup, live);
     document.addEventListener("keydown", this.#onShortcut);
+    document.addEventListener("reset", this.#onReset);
     this.#render();
   }
 
   disconnectedCallback(): void {
     document.removeEventListener("keydown", this.#onShortcut);
+    document.removeEventListener("reset", this.#onReset);
+    // It asks again once it's back and focused.
     this.#cancel();
+    this.#stopLoading();
     this.#wanted = false;
     this.#sync();
   }
 
   attributeChangedCallback(name: string, old: string | null, value: string | null): void {
     // The attribute sets the text only when it changes, so a render never undoes typing.
-    if (name === "value" && value !== null && value !== old) this.#input.value = value;
+    if (name === "value" && value !== null && value !== old) {
+      this.#input.defaultValue = value;
+      this.value = value;
+      return;
+    }
+    if (name === "filter") this.#forget();
     this.#render();
   }
 
@@ -168,6 +162,7 @@ export class GbSearch extends HTMLElement {
 
   /** Sets the text without asking for suggestions (restoring the box from the address, say). */
   set value(value: string) {
+    if (value !== this.#input.value) this.#forget();
     this.#input.value = value;
     this.#render();
   }
@@ -197,11 +192,13 @@ export class GbSearch extends HTMLElement {
 
   /** Shows these as the answer to what's typed now. For answers to a `query`, use its `answer`. */
   set results(items: readonly SearchItem[]) {
+    this.#cancel();
     this.#items = items.slice(0, maxResults);
     this.#answered = this.#query();
     this.#active = -1;
     this.error = "";
     this.loading = false;
+    this.#asking = false;
     this.#renderList();
     this.#sync();
   }
@@ -230,59 +227,44 @@ export class GbSearch extends HTMLElement {
 
   /** Takes the attributes and the typed text to the parts. */
   #render(): void {
-    this.#label.textContent = this.label;
+    this.#parts.label.textContent = this.label;
     const input = this.#input;
     input.placeholder = this.getAttribute("placeholder") ?? "";
     const name = this.getAttribute("name");
     if (name === null) input.removeAttribute("name");
     else input.name = name;
     input.disabled = this.hasAttribute("disabled");
-    this.#hint.textContent = this.getAttribute("shortcut") ?? "";
+    this.#parts.hint.textContent = this.getAttribute("shortcut") ?? "";
     this.toggleAttribute("data-filled", input.value !== "");
     input.setAttribute("aria-busy", String(this.loading));
-    if (this.#filter) {
-      input.removeAttribute("role");
-      for (const attribute of ["aria-autocomplete", "aria-expanded", "aria-controls"])
-        input.removeAttribute(attribute);
-    } else {
-      input.setAttribute("role", "combobox");
-      input.setAttribute("aria-autocomplete", "list");
-      input.setAttribute("aria-controls", this.#list.id);
-    }
+    setCombobox(input, this.#filter ? undefined : this.#list.id);
     this.#renderList();
     this.#sync();
   }
 
-  /** Builds the rows from the items; the matching part of each name is bold. */
+  /** Builds the rows from the items, the matching part of each name bold. `#sync` marks the active one. */
   #renderList(): void {
     const query = (this.#answered ?? this.#query()).toLowerCase();
     this.#list.replaceChildren(
       ...this.#items.map((item, index) => {
         const row = optionRow(item, query);
         row.id = `${this.#id}-option-${index}`;
-        row.setAttribute("aria-selected", String(index === this.#active));
-        row.toggleAttribute("data-active", index === this.#active);
         return row;
       }),
     );
   }
 
-  /** The line shown when there's nothing to list, and whether it's an error. */
-  #noteText(): { text: string; error: boolean } {
-    const error = this.error.trim();
-    if (error) return { text: `⚠ ${error}`, error: true };
-    if (this.#items.length > 0) return { text: "", error: false };
-    if (this.loading) return { text: "Searching…", error: false };
-    if (!this.#answered) return { text: "", error: false };
-    const empty = this.getAttribute("empty") ?? "No one called";
-    return { text: `${empty} “${this.#answered}”.`, error: false };
-  }
-
   /** Opens or closes the list to match the state, and keeps the input's ARIA attributes true. */
   #sync(): void {
-    const { text, error } = this.#noteText();
-    this.#note.textContent = text;
-    this.#note.toggleAttribute("data-error", error);
+    const { text, error } = noteText({
+      error: this.error.trim(),
+      count: this.#items.length,
+      loading: this.loading,
+      answered: this.#answered,
+      empty: this.getAttribute("empty") ?? "No one called",
+    });
+    this.#parts.note.textContent = text;
+    this.#parts.note.toggleAttribute("data-error", error);
     const input = this.#input;
     const hasContent = this.#items.length > 0 || text !== "";
     const show =
@@ -294,9 +276,10 @@ export class GbSearch extends HTMLElement {
       hasContent;
     if (show && !this.#shown) {
       this.#shown = true;
-      this.#popup.style.minInlineSize = `${Math.round(this.#box.getBoundingClientRect().width)}px`;
+      const width = Math.round(this.#parts.box.getBoundingClientRect().width);
+      this.#popup.style.minInlineSize = `min(${width}px, var(--gb-view-width, 100vw) - 16px)`;
       raise(this.#popup);
-      this.#stop = follow(this.#popup, this.#box);
+      this.#stop = follow(this.#popup, this.#parts.box);
     } else if (!show && this.#shown) {
       this.#shown = false;
       this.#stop?.();
@@ -308,12 +291,7 @@ export class GbSearch extends HTMLElement {
     if (this.#active >= this.#items.length || !this.#shown) this.#active = -1;
     this.#markActive();
     // The count or the line is what a screen reader hears; the list itself is not live.
-    const count = this.#items.length;
-    this.#live.textContent = !this.#shown
-      ? ""
-      : count > 0
-        ? `${count} ${count === 1 ? "result" : "results"}`
-        : text;
+    this.#parts.live.textContent = this.#shown ? countText(this.#items.length) || text : "";
   }
 
   /** Moves the active item (the input's `aria-activedescendant`) to `index`, or to none. */
@@ -344,6 +322,22 @@ export class GbSearch extends HTMLElement {
     this.#request++;
   }
 
+  /** Ends the loading its own query began, also one cancelled since. An app's own `loading` stays. */
+  #stopLoading(): void {
+    if (this.#asking) this.loading = false;
+    this.#asking = false;
+  }
+
+  /** The text is about something else now: the suggestions and any query for it go. */
+  #forget(): void {
+    this.#cancel();
+    this.#stopLoading();
+    this.#items = [];
+    this.#answered = undefined;
+    this.#active = -1;
+    this.error = "";
+  }
+
   /** Asks the app for suggestions for what's typed now. */
   #ask(): void {
     const query = this.#query();
@@ -354,6 +348,7 @@ export class GbSearch extends HTMLElement {
     const current = () => request === this.#request && !controller.signal.aborted;
     this.error = "";
     this.loading = true;
+    this.#asking = true;
     this.dispatchEvent(
       new CustomEvent<SearchQuery>("query", {
         bubbles: true,
@@ -362,18 +357,20 @@ export class GbSearch extends HTMLElement {
           signal: controller.signal,
           answer: (items) => {
             if (!current()) return;
+            this.#controller = undefined;
             this.#items = items.slice(0, maxResults);
             this.#answered = query;
             this.#active = -1;
-            this.loading = false;
+            this.#stopLoading();
             this.#renderList();
             this.#sync();
           },
           fail: (message = "The search didn't load. Try again.") => {
             if (!current()) return;
+            this.#controller = undefined;
             this.#items = [];
             this.#answered = query;
-            this.loading = false;
+            this.#stopLoading();
             this.error = message;
             this.#renderList();
             this.#sync();
@@ -395,22 +392,22 @@ export class GbSearch extends HTMLElement {
     this.#sync();
   }
 
+  // Also while a word is being composed: Android keyboards compose plain typing too, so waiting for the
+  // end of it would leave a phone without suggestions.
   readonly #onInput = (): void => {
     this.toggleAttribute("data-filled", this.#input.value !== "");
     this.#wanted = true;
     this.#active = -1;
     if (this.#filter) return;
     this.#cancel();
-    if (this.#query().length < this.#min) {
-      this.#items = [];
-      this.#answered = undefined;
+    const query = this.#query();
+    if (query.length < this.#min) {
+      this.#forget();
       this.loading = false;
-      this.error = "";
-      this.#renderList();
-      this.#sync();
-      return;
-    }
+    } else if (this.#answered !== undefined && !refines(query, this.#answered)) this.#forget();
+    this.#renderList();
     this.#sync();
+    if (query.length < this.#min) return;
     const delay = Number(this.getAttribute("delay") ?? 150);
     if (delay > 0) this.#timer = setTimeout(() => this.#ask(), delay);
     else this.#ask();
@@ -487,14 +484,25 @@ export class GbSearch extends HTMLElement {
     this.#sync();
   };
 
+  // The browser puts the text back once the event is over, if nobody called it off.
+  readonly #onReset = (event: Event): void => {
+    if (event.target !== this.#input.form) return;
+    const request = this.#request;
+    setTimeout(() => {
+      if (event.defaultPrevented) return;
+      // Text and suggestions the app set since then stay.
+      const newer = request !== this.#request && (this.#asking || this.#answered === this.#query());
+      if (!newer) this.#forget();
+      this.#render();
+    });
+  };
+
   /** The page-wide shortcut key: focuses the box unless the user is typing somewhere. */
   readonly #onShortcut = (event: KeyboardEvent): void => {
     const key = this.getAttribute("shortcut");
     if (!key || event.key !== key || event.defaultPrevented) return;
     if (event.altKey || event.ctrlKey || event.metaKey || this.#input.disabled) return;
-    const origin = event.composedPath()[0];
-    if (origin instanceof Element && origin.closest("input, textarea, select, [contenteditable]"))
-      return;
+    if (isTyping(event)) return;
     if (typeof this.checkVisibility === "function" && !this.checkVisibility()) return;
     event.preventDefault();
     this.#input.focus();

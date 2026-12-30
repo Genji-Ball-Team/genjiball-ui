@@ -1,5 +1,6 @@
 import "./chip.js";
 import type { Tier } from "./chip.js";
+import { iconSvg } from "./icons.js";
 
 /** The most suggestions the list shows (brand.md, Inputs). */
 export const maxResults = 8;
@@ -35,6 +36,8 @@ export function optionRow(item: SearchItem, query: string): HTMLElement {
   const row = document.createElement(item.href ? "a" : "div");
   row.setAttribute("role", "option");
   if (item.href) row.setAttribute("href", item.href);
+  // Focus stays in the box, also on Tab: the arrow keys move through the list.
+  row.tabIndex = -1;
   const name = document.createElement("span");
   name.className = "gb-search-name";
   name.append(...highlight(item.name, query));
@@ -73,4 +76,86 @@ function highlight(name: string, query: string): Node[] {
     match,
     document.createTextNode(name.slice(end)),
   ];
+}
+
+/** The elements of a search box, named with `id`, before the attributes fill them. */
+export function searchParts(id: string) {
+  const label = document.createElement("label");
+  label.className = "gb-search-label";
+  label.htmlFor = `${id}-input`;
+  const input = document.createElement("input");
+  input.id = `${id}-input`;
+  input.type = "search";
+  input.autocomplete = "off";
+  input.spellcheck = false;
+  input.enterKeyHint = "search";
+  input.setAttribute("autocapitalize", "off");
+  const hint = document.createElement("kbd");
+  hint.setAttribute("aria-hidden", "true");
+  const box = document.createElement("div");
+  box.className = "gb-search-box";
+  box.insertAdjacentHTML("afterbegin", iconSvg("search"));
+  box.append(input, hint);
+  const list = document.createElement("ul");
+  list.className = "gb-search-list";
+  list.id = `${id}-list`;
+  list.setAttribute("role", "listbox");
+  const note = document.createElement("p");
+  note.className = "gb-search-note";
+  const popup = document.createElement("div");
+  popup.className = "gb-search-popup";
+  popup.hidden = true;
+  popup.append(list, note);
+  const live = document.createElement("span");
+  live.className = "gb-search-live";
+  live.setAttribute("role", "status");
+  return { label, box, input, hint, popup, list, note, live };
+}
+
+/** The line shown when there's nothing to list, and whether it's an error. */
+export function noteText(state: {
+  error: string;
+  count: number;
+  loading: boolean;
+  answered: string | undefined;
+  empty: string;
+}): { text: string; error: boolean } {
+  const { error, count, loading, answered, empty } = state;
+  if (error) return { text: `⚠ ${error}`, error: true };
+  if (count > 0) return { text: "", error: false };
+  if (loading) return { text: "Searching…", error: false };
+  return { text: answered ? `${empty} “${answered}”.` : "", error: false };
+}
+
+/** Whether `query` is `answered` typed on or partly deleted, so the old suggestions still make sense. */
+export function refines(query: string, answered: string): boolean {
+  const [a, b] = [query.toLowerCase(), answered.toLowerCase()];
+  return a.startsWith(b) || b.startsWith(a);
+}
+
+/** Whether a key was pressed in a text field, where it's a letter and not a shortcut. */
+export function isTyping(event: KeyboardEvent): boolean {
+  const origin = event.composedPath()[0];
+  return (
+    origin instanceof Element &&
+    origin.closest("input, textarea, select, [contenteditable]") !== null
+  );
+}
+
+/** What a screen reader hears when suggestions show; empty when there are none. */
+export function countText(count: number): string {
+  if (count === 0) return "";
+  return `${count} ${count === 1 ? "result" : "results"}`;
+}
+
+/** Makes the input a combobox over the list with id `list`, or a plain search box without one. */
+export function setCombobox(input: HTMLInputElement, list: string | undefined): void {
+  if (list === undefined) {
+    for (const name of ["role", "aria-autocomplete", "aria-expanded", "aria-controls"])
+      input.removeAttribute(name);
+    return;
+  }
+  input.setAttribute("role", "combobox");
+  input.setAttribute("aria-autocomplete", "list");
+  input.setAttribute("aria-controls", list);
 }

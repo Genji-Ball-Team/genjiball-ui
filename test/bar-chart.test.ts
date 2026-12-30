@@ -93,3 +93,15 @@ test("no bars draws nothing", () => {
   expect(barsOf(chart)).toHaveLength(0);
   expect(root(chart)?.querySelector(".axis")?.textContent).toBe("");
 });
+
+test("new data keeps a keyboard user on their bar", () => {
+  const chart = document.createElement("gb-bar-chart") as GbBarChart;
+  const bars = [1, 2, 3].map((value) => ({ value, label: `Day ${value}` }));
+  document.body.append(chart);
+  chart.bars = bars;
+  const all = () => [...(chart.shadowRoot?.querySelectorAll<HTMLElement>(".bar") ?? [])];
+  all()[0]?.focus();
+  all()[0]?.dispatchEvent(new KeyboardEvent("keydown", { key: "End", bubbles: true }));
+  chart.bars = bars;
+  expect(all().indexOf(chart.shadowRoot?.activeElement as HTMLElement)).toBe(2);
+});

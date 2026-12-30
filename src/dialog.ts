@@ -1,5 +1,6 @@
 import "./button.js";
 import { defineElement, upgradeProperties } from "./define.js";
+import { enterModal, leaveModal } from "./modal.js";
 import { tokens } from "./tokens.js";
 
 // Centred, at most 440px wide, on the dimmed page. The heading is the question, one plain line says
@@ -8,14 +9,15 @@ import { tokens } from "./tokens.js";
 const styles = `:host { display: contents; }
 dialog {
   box-sizing: border-box; inline-size: min(440px, calc(100vw - 32px)); max-inline-size: none;
-  max-block-size: calc(100vh - 32px); margin: auto; padding: 0; border: 0; background: none;
+  max-block-size: calc(100vh - 32px); max-block-size: calc(100dvh - 32px); margin: auto; padding: 0; border: 0; background: none;
   color: var(--fg); overflow: visible;
 }
 dialog[open] { animation: gb-dialog-in var(--enter-duration) var(--move-ease); }
 dialog::backdrop { background: var(--scrim, ${tokens.scrim}); }
 dialog[open]::backdrop { animation: gb-dim-in var(--enter-duration) ease-out; }
 .box {
-  display: flex; flex-direction: column; gap: 8px; max-block-size: calc(100vh - 32px); overflow: auto;
+  display: flex; flex-direction: column; gap: 8px; box-sizing: border-box; max-block-size: inherit;
+  overflow: auto; overscroll-behavior: contain;
   padding: 20px; border: 1px solid var(--border); border-radius: var(--r); background: var(--raised);
   box-shadow: var(--shadow-float);
 }
@@ -48,7 +50,10 @@ h2 { margin: 0; font-size: var(--title-size); font-weight: var(--title-weight); 
  * `show()` dims the page and opens it, with focus on the element marked `autofocus`, or else the
  * first button (Cancel). Focus stays in it until it closes. Escape and a click on the dimmed page
  * close it as `cancel`. `close(value)` closes it from code. It fires `close`, with `returnValue`
- * set, and focus goes back to where it was.
+ * set (it doesn't bubble, like a native dialog's), and focus goes back to where it was.
+ *
+ * While it's open the page behind it doesn't scroll, and the page's toasts show in it, so they can be
+ * read and closed.
  */
 export class GbDialog extends HTMLElement {
   static readonly observedAttributes = ["label"];
@@ -128,6 +133,9 @@ export class GbDialog extends HTMLElement {
     this.returnValue = "";
     this.#returnFocus = deepActive();
     this.#dialog.showModal();
+    // It moves focus, and whoever hears that may have closed it already.
+    if (!this.#dialog.open) return;
+    enterModal(this);
     const first =
       this.querySelector<HTMLElement>("[autofocus]") ??
       this.querySelector<HTMLElement>(':scope > [slot="actions"]:not([disabled])');
@@ -139,7 +147,8 @@ export class GbDialog extends HTMLElement {
     if (!this.#dialog.open) return;
     this.returnValue = value;
     this.#dialog.close();
-    this.dispatchEvent(new Event("close", { bubbles: true }));
+    leaveModal(this);
+    this.dispatchEvent(new Event("close"));
     const back = this.#returnFocus;
     this.#returnFocus = null;
     if (back?.isConnected) back.focus();

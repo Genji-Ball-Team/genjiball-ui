@@ -45,6 +45,8 @@ const styles = `:host { display: block; position: relative; contain: inline-size
   display: flex; justify-content: space-between; margin: 6px 0 0; color: var(--muted);
   font-size: var(--label-size); font-variant-numeric: tabular-nums;
 }
+/* No bars: nothing at all. */
+.bars:empty, .bars:empty + .axis { display: none; }
 ${tipStyles}
 @media (prefers-reduced-motion: reduce) { .bar { transition: none; } .bars.draw .bar { animation: none; } }`;
 
@@ -72,6 +74,9 @@ export class GbBarChart extends HTMLElement {
   #bars: readonly Bar[] = [];
   // The bar the arrow keys are on: the one with tabindex 0.
   #current = 0;
+  // The bar the tooltip is on; -1: none.
+  #shown = -1;
+  #resize: ResizeObserver | undefined;
   #stopDrawing: (() => void) | undefined;
 
   constructor() {
@@ -104,9 +109,16 @@ export class GbBarChart extends HTMLElement {
   connectedCallback(): void {
     this.#render();
     this.#draw();
+    if (typeof ResizeObserver === "undefined") return;
+    // The tooltip goes along with its bar.
+    this.#resize ??= new ResizeObserver(() => {
+      if (this.#shown >= 0) this.#show(this.#shown);
+    });
+    this.#resize.observe(this);
   }
 
   disconnectedCallback(): void {
+    this.#resize?.disconnect();
     this.#stopDrawing?.();
   }
 
@@ -140,6 +152,8 @@ export class GbBarChart extends HTMLElement {
   }
 
   #render(): void {
+    // The bars are made anew: a keyboard user stays on the one they were on.
+    const focused = this.#indexOf(this.#root.activeElement);
     this.#hide();
     const bars = this.#bars;
     const most = Math.max(0, ...bars.map((bar) => bar.value));
@@ -172,6 +186,9 @@ export class GbBarChart extends HTMLElement {
         span("", bar.axis ?? bar.label),
       ),
     );
+    if (focused < 0) return;
+    const again = this.#list.children[this.#current];
+    if (again instanceof HTMLElement) again.focus({ preventScroll: true });
   }
 
   #key(event: KeyboardEvent): void {
@@ -197,6 +214,7 @@ export class GbBarChart extends HTMLElement {
     const bar = this.#bars[index];
     const element = this.#list.children[index];
     if (!bar || !(element instanceof HTMLElement)) return;
+    this.#shown = index;
     const value = document.createElement("b");
     value.textContent = bar.text ?? format.format(bar.value);
     this.#tip.replaceChildren(value, span("meta", bar.label));
@@ -216,6 +234,7 @@ export class GbBarChart extends HTMLElement {
   }
 
   #hide(): void {
+    this.#shown = -1;
     this.#tip.hidden = true;
   }
 }

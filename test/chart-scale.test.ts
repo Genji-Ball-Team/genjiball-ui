@@ -201,3 +201,11 @@ test("no span, or less than an hour, is one date", () => {
   expect(timeTicks(start, start + 10 * 60_000, 4)).toHaveLength(1);
   expect(timeTicks(Number.NaN, start, 4)).toEqual([]);
 });
+
+test("huge ranges still get a handful of ticks", () => {
+  for (const top of [1e6, 1e9, 1e20, 1e300]) {
+    const { ticks } = chartScale([0, top]);
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(ticks.length).toBeLessThanOrEqual(5);
+  }
+});

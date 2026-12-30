@@ -184,7 +184,7 @@ test("Enter is left alone in a textarea, a checkbox, with a modifier, or with a 
   form.append(textarea, checkbox);
   pressEnter(textarea);
   pressEnter(checkbox);
-  pressEnter(input, { shiftKey: true });
+  pressEnter(input, { ctrlKey: true });
   const native = document.createElement("button");
   form.append(native);
   expect(pressEnter(input).defaultPrevented).toBe(false);
@@ -196,4 +196,84 @@ test("a removed button stops listening to its form", () => {
   make({ type: "submit" }, form).remove();
   pressEnter(input);
   expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("Shift+Enter submits too, as natively, so it can't get round a disabled button", () => {
+  const { form, input, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  pressEnter(input, { shiftKey: true });
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+  button.disabled = true;
+  expect(pressEnter(input, { shiftKey: true }).defaultPrevented).toBe(true);
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("a click handler that prevents the default keeps the form, by click and by Enter", () => {
+  const { form, input, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  const onClick = vi.fn((event: Event) => event.preventDefault());
+  button.addEventListener("click", onClick);
+  button.click();
+  pressEnter(input);
+  expect(onClick).toHaveBeenCalledTimes(2);
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("still submits when a listener stops the click on its way up", () => {
+  vi.useFakeTimers();
+  const { form, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  form.addEventListener("click", (event) => event.stopPropagation());
+  button.click();
+  vi.runAllTimers();
+  vi.useRealTimers();
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("a disabled fieldset disables it", () => {
+  const { form, input, onSubmit } = formWithField();
+  const button = make({ type: "submit", disabled: "" }, form);
+  const fieldset = document.createElement("fieldset");
+  fieldset.disabled = true;
+  form.append(fieldset);
+  fieldset.append(button);
+  // happy-dom doesn't count the fieldset in `:disabled`, as browsers do.
+  vi.spyOn(button, "matches").mockImplementation(() => button.disabled || fieldset.disabled);
+  // The browser says nothing here: it stays disabled, by the fieldset.
+  button.disabled = false;
+  expect(button.shadowRoot?.querySelector("button")?.disabled).toBe(true);
+  button.click();
+  pressEnter(input);
+  expect(onSubmit).not.toHaveBeenCalled();
+  fieldset.disabled = false;
+  button.formDisabledCallback();
+  button.click();
+  expect(onSubmit).toHaveBeenCalledTimes(1);
+});
+
+test("another click made while it's pressed doesn't send the form early", () => {
+  const { form, onSubmit } = formWithField();
+  const button = make({ type: "submit" }, form);
+  const other = document.body.appendChild(document.createElement("button"));
+  button.addEventListener("click", (event) => {
+    other.click();
+    event.preventDefault();
+  });
+  button.click();
+  expect(onSubmit).not.toHaveBeenCalled();
+});
+
+test("a listener that removes or disables it keeps the form; one that makes it busy doesn't", () => {
+  const { form, onSubmit } = formWithField();
+  const press = (listener: (button: GbButton) => void) => {
+    const button = make({ type: "submit" }, form);
+    button.addEventListener("click", () => listener(button));
+    button.click();
+    button.remove();
+  };
+  press((button) => button.remove());
+  press((button) => (button.disabled = true));
+  expect(onSubmit).not.toHaveBeenCalled();
+  press((button) => (button.busy = true));
+  expect(onSubmit).toHaveBeenCalledTimes(1);
 });

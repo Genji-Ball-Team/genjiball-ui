@@ -92,7 +92,7 @@
 | small   | 0.75rem | 400    | 100%  | secondary text: field labels and errors, tooltips, deltas, chart names and key, hints           |
 | label   | 0.7rem  | 700    | 75%   | uppercase labels, column headers, stat labels, chart axes; tracking 0.16em                      |
 
-- A component may set its own weight on a step (a field label is semibold small), but not its own size.
+- A component may set its own weight on a step (a field label is semibold small), but not its own size. The one exception is what's typed on a touch screen (Inputs).
 - Chips sit between label and the floor, still compact: tier chip 0.68rem, title chip (God, Demigod) 0.66rem. A tier mark on a chart uses the tier chip's size.
 
 ## Genji touch
@@ -179,7 +179,7 @@ Motion says what just happened: what you pressed, where the choice went, what ar
 ## Feedback
 
 - Inline for anything tied to one control: "Copied ✓" in place of the button text, form errors under their field.
-- Toasts for background events (upload finished, match came in, sync failed): bottom-right on desktop, bottom-centre on phones, floating shadow.
+- Toasts for background events (upload finished, match came in, sync failed): bottom-right on desktop, bottom-centre on phones, floating shadow. More than fit on the screen scroll, the newest in view.
 - Successes auto-dismiss after ~4s; errors stay until closed, say what happened and what to do, and offer a fix button when there is one ("Retry").
 - Always an icon (✓ / ⚠) plus text, never colour alone. Error and warning use `down`; success uses `up`.
 
@@ -215,7 +215,7 @@ Tooltips, popovers, menus and dialogs: the things that sit on top of the page fo
 - **Tooltip:** a few words naming or explaining a control, never anything to click. Shows after ~400ms of hover, straight away on keyboard focus; Escape hides it. The pointer can move onto it without it closing. Not on touch screens, so nothing may be only in a tooltip. An icon-only button still needs its own label.
 - **Popover:** a small box of content or controls (filters, a share link) opened by a button. Click outside or Escape closes it, and focus goes back to the button.
 - **Menu:** a short list of actions opened by a button. Items are text (an icon only if every item has one), 32px tall (40px on touch screens), hovered or focused item on `line`. Destructive items in `down`, last, after a divider. Arrow keys, Home, End and the first letter move; Enter runs an item and closes the menu; Escape or Tab closes it.
-- **Dialog:** only to confirm something destructive or ask one short question, never for content that could be a page. Dims the page (`scrim`), centred, at most 440px wide. A heading that is the question ("Delete this match?"), one plain line on what happens, then the buttons at the bottom right: Cancel first, the action last, named by what it does ("Delete match", never "OK"). Focus starts on Cancel and stays in the dialog; Escape and a click on the dimmed page cancel.
+- **Dialog:** only to confirm something destructive or ask one short question, never for content that could be a page. Dims the page (`scrim`), centred, at most 440px wide. A heading that is the question ("Delete this match?"), one plain line on what happens, then the buttons at the bottom right: Cancel first, the action last, named by what it does ("Delete match", never "OK"). Focus starts on Cancel and stays in the dialog; Escape and a click on the dimmed page cancel. The page behind it doesn't scroll, and toasts show above it, where they can be closed.
 
 | Token | Value                      | Use                            |
 | ----- | -------------------------- | ------------------------------ |
@@ -224,6 +224,7 @@ Tooltips, popovers, menus and dialogs: the things that sit on top of the page fo
 ## Inputs
 
 - `raised` fill, 1px `control-border` (3:1 against the surface, so the field can be seen), label above (never placeholder-only), green focus ring.
+- On touch screens the text in a field is 1rem (`touch-input-size`): an iPhone zooms the page in on anything smaller.
 - Errors go below the field in `down` with ⚠ and say how to fix it.
 - **Search box:** a field with the search icon at its start, and a label (shown, or for screen readers when the page heading says what it searches). When suggestions come, they appear in a list below the box with the overlay look, at most 8. In each one, the part that matches is in `fg`, semibold, and the rest is in `soft`. Arrow keys move through the list; Enter opens the item; Escape closes the list, then clears the box. "No one called “x”." when nothing matches. A page with one main search lets `/` focus it, shown as a small key hint inside the box while it's empty and not focused, and never on touch screens.
 - **Segmented control:** one choice out of 2 to 4 short options, all in view (region, a view switch). The options sit in a track with the `panel` fill and a 1px `border`. The chosen one is a lit key: `key` fill, `fg` text and a light top edge, no green bar. Arrow keys move the choice. Use it to change the view of a page; going to another page is tabs or nav.

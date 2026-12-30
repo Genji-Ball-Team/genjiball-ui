@@ -39,9 +39,9 @@ gb-table tbody th { border: 0; padding-block-end: 0; vertical-align: middle; col
 gb-table tbody > tr:nth-child(even) > * { background: var(--raised); }
 gb-table tbody > tr:nth-child(even) > :first-child { border-start-start-radius: var(--r); border-end-start-radius: var(--r); }
 gb-table tbody > tr:nth-child(even) > :last-child { border-start-end-radius: var(--r); border-end-end-radius: var(--r); }
-gb-table tr > :is(:first-child, .gb-table-pin) { position: sticky; inset-inline-start: 0; z-index: 1; }
-gb-table[sticky] thead th { position: sticky; inset-block-start: 0; z-index: 2; }
-gb-table[sticky] thead th:is(:first-child, .gb-table-pin) { z-index: 3; }
+gb-table:not(.gb-table-loose) tr > :is(:first-child, .gb-table-pin) { position: sticky; inset-inline-start: 0; z-index: 1; }
+/* The whole header, so one of several rows stays together. */
+gb-table[sticky] thead { position: sticky; inset-block-start: 0; z-index: 2; }
 gb-table.gb-table-scrolled .gb-table-pin-end::after {
   content: ""; position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 1px; background: var(--border);
 }
@@ -71,6 +71,10 @@ gb-table .gb-table-num { text-align: end; }
 }`;
 
 const adoptStyles = lightStyles(styles);
+/** The part of the box the columns held in place may take. */
+const maxHeld = 0.6;
+/** How far a control's focus ring reaches out of it, in px. */
+const focusRing = 4;
 const collator = new Intl.Collator("en", { numeric: true, sensitivity: "base" });
 
 // Plain selectors rather than `rows` and `cells`, which not every DOM (happy-dom) implements.
@@ -146,6 +150,33 @@ function gridOf(table: HTMLTableElement): Grid {
   };
 }
 
+type RowGroup = [HTMLTableRowElement, ...HTMLTableRowElement[]];
+
+/** The rows, those that share a cell (`rowspan`) together: they sort as one, by the first. */
+function rowGroups(rows: readonly HTMLTableRowElement[], grid: Grid): RowGroup[] {
+  const groups: RowGroup[] = [];
+  let above = new Set<HTMLTableCellElement>();
+  for (const row of rows) {
+    const cells = grid.slots.get(row) ?? [];
+    const group = groups.at(-1);
+    if (group && cells.some((cell) => above.has(cell))) group.push(row);
+    else groups.push([row]);
+    above = new Set(cells);
+  }
+  return groups;
+}
+
+/**
+ * Gives a cell that spans to the end of the body (`rowspan="0"`) the number of rows that is now, or
+ * it would take in whatever is sorted below it.
+ */
+function endSpans(rows: readonly HTMLTableRowElement[]): void {
+  rows.forEach((row, index) => {
+    for (const cell of cellsOf(row))
+      if (span(cell, "rowspan") === 0) cell.setAttribute("rowspan", String(rows.length - index));
+  });
+}
+
 /** A cell's sort value: `data-value` if it has one, else its text. */
 function cellValue(cell: Element | undefined): string {
   if (!(cell instanceof HTMLElement)) return "";
@@ -217,6 +248,7 @@ export class GbTable extends HTMLElement {
     adoptStyles(this.getRootNode());
     this.addEventListener("click", this.#onClick);
     this.addEventListener("scroll", this.#onScroll, { passive: true });
+    this.addEventListener("focusin", this.#onFocusIn);
     this.#sync();
     this.#observer ??= new MutationObserver(() => {
       this.#sync();
@@ -241,6 +273,7 @@ export class GbTable extends HTMLElement {
   disconnectedCallback(): void {
     this.removeEventListener("click", this.#onClick);
     this.removeEventListener("scroll", this.#onScroll);
+    this.removeEventListener("focusin", this.#onFocusIn);
     this.#observer?.disconnect();
     this.#observer = undefined;
     this.#resize?.disconnect();
@@ -266,19 +299,22 @@ export class GbTable extends HTMLElement {
         if (this.scrollWidth <= this.clientWidth) break;
         for (const cell of columns[index] ?? []) cell.classList.add("gb-table-drop");
       }
+    // Names so long that they'd leave no room for the rest scroll away with it.
+    const held = headers.slice(0, lead).reduce((sum, header) => sum + header.offsetWidth, 0);
+    const loose = held > this.clientWidth * maxHeld;
+    this.classList.toggle("gb-table-loose", loose);
     let start = 0;
     columns.forEach((cells, index) => {
-      const pinned = index < lead;
+      const pinned = index < lead && !loose;
       for (const cell of cells) {
         cell.classList.toggle("gb-table-pin", pinned);
-        cell.classList.toggle("gb-table-pin-end", index === lead - 1);
+        cell.classList.toggle("gb-table-pin-end", pinned && index === lead - 1);
         if (pinned && index > 0) cell.style.insetInlineStart = `${start}px`;
         else cell.style.removeProperty("inset-inline-start");
       }
       if (pinned) start += headers[index]?.offsetWidth ?? 0;
     });
     this.#onScroll();
-    this.#observer?.takeRecords();
   }
 
   /** How many columns stay in place: up to a row header in the first three, else the first. */
@@ -291,6 +327,19 @@ export class GbTable extends HTMLElement {
 
   readonly #onScroll = (): void => {
     this.classList.toggle("gb-table-scrolled", Math.abs(this.scrollLeft) >= 1);
+  };
+
+  /** A control tabbed to comes out from under the columns held in place. */
+  readonly #onFocusIn = (event: FocusEvent): void => {
+    const control = event.target instanceof Element ? event.target : null;
+    const cell = control?.closest("th, td");
+    const held = cell?.parentElement?.querySelector(":scope > .gb-table-pin-end");
+    if (!control || !cell || !held || cell.classList.contains("gb-table-pin")) return;
+    // The control with its focus ring, not the whole cell: that can be wider than the room there is.
+    const [box, edge] = [control.getBoundingClientRect(), held.getBoundingClientRect()];
+    if (getComputedStyle(this).direction === "rtl")
+      this.scrollLeft += Math.max(0, box.right + focusRing - edge.left);
+    else this.scrollLeft -= Math.max(0, edge.right - (box.left - focusRing));
   };
 
   /** The `<table>` inside. */
@@ -316,9 +365,10 @@ export class GbTable extends HTMLElement {
     const numeric = grid.headers[column]?.dataset.type === "number";
     const flip = direction === "ascending" ? 1 : -1;
     for (const body of bodiesOf(table)) {
-      const rows = rowsOf(body).map((row) => {
-        const text = cellValue(grid.slots.get(row)?.[column]);
-        return { row, text, number: numeric ? toNumber(text) : Number.NaN };
+      endSpans(rowsOf(body));
+      const rows = rowGroups(rowsOf(body), grid).map((group) => {
+        const text = cellValue(grid.slots.get(group[0])?.[column]);
+        return { group, text, number: numeric ? toNumber(text) : Number.NaN };
       });
       rows.sort((a, b) => {
         if (numeric) {
@@ -330,7 +380,7 @@ export class GbTable extends HTMLElement {
         if (!a.text || !b.text) return Number(!a.text) - Number(!b.text);
         return collator.compare(a.text, b.text) * flip;
       });
-      body.append(...rows.map(({ row }) => row));
+      body.append(...rows.flatMap(({ group }) => group));
     }
     this.#observer?.takeRecords();
   }
@@ -365,6 +415,8 @@ export class GbTable extends HTMLElement {
     grid.columns.forEach((cells, index) => {
       for (const cell of cells) cell.classList.toggle("gb-table-num", numeric.has(index));
     });
+    // The sort buttons just added aren't news.
+    this.#observer?.takeRecords();
     this.fit();
   }
 

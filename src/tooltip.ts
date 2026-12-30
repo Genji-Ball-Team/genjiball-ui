@@ -45,6 +45,8 @@ export class GbTooltip extends HTMLElement {
   #showTimer: ReturnType<typeof setTimeout> | undefined;
   #hideTimer: ReturnType<typeof setTimeout> | undefined;
   #stop: (() => void) | undefined;
+  // The control can arrive after the element is defined, or be replaced.
+  #observer: MutationObserver | undefined;
 
   constructor() {
     super();
@@ -62,11 +64,13 @@ export class GbTooltip extends HTMLElement {
 
   connectedCallback(): void {
     adopt(this.getRootNode());
-    if (this.#tip.parentNode !== this) this.append(this.#tip);
-    this.#sync();
+    this.#settle();
+    this.#observer ??= new MutationObserver(() => this.#settle());
+    this.#observer.observe(this, { childList: true });
   }
 
   disconnectedCallback(): void {
+    this.#observer?.disconnect();
     this.hide();
   }
 
@@ -111,6 +115,13 @@ export class GbTooltip extends HTMLElement {
     lower(this.#tip);
     lastClosed = Date.now();
     document.removeEventListener("keydown", this.#onEscape, true);
+  }
+
+  /** The tip comes after the control. */
+  #settle(): void {
+    if (this.lastElementChild !== this.#tip) this.append(this.#tip);
+    this.#observer?.takeRecords();
+    this.#sync();
   }
 
   #sync(): void {

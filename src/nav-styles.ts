@@ -34,6 +34,8 @@ ${item}${active}:not(:has(> gb-icon))::after {
   border-radius: 1px; background: var(--green); view-transition-name: var(--gb-marker-name, none);
 }
 @media (pointer: coarse) { ${item} { block-size: 40px; } }
+/* With the system's own colours a fill doesn't show: an outline marks the active one. */
+@media (forced-colors: active) { ${item}${active}::before { border: 2px solid Highlight; } }
 @media (prefers-reduced-motion: reduce) { ${item} { transition: none; } }`;
 }
 

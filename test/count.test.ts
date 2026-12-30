@@ -144,3 +144,15 @@ test("plain writes the number with no thousands separator, also for screen reade
   expect(shown(element)).toBe("1842");
   expect(spoken(element)).toBe("1842");
 });
+
+test("back to the number showing, before a count got going, stays there", async () => {
+  const count = document.createElement("gb-count");
+  count.setAttribute("value", "10");
+  document.body.append(count);
+  count.setAttribute("value", "20");
+  count.setAttribute("value", "10");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  const [shown, spoken] = [...(count.shadowRoot?.querySelectorAll("span") ?? [])];
+  expect(shown?.textContent).toBe("10");
+  expect(spoken?.textContent).toBe("10");
+});

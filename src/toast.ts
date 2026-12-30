@@ -1,5 +1,6 @@
 import "./button.js";
 import { defineElement, upgradeProperties } from "./define.js";
+import { toastRegion } from "./modal.js";
 import { lower, raise } from "./overlay.js";
 import { srOnly } from "./visually-hidden.js";
 
@@ -55,15 +56,16 @@ const toastStyles = `:host {
 // It's a popover in the top layer (see raise), so the popover's own browser styles are reset; the
 // z-index is for browsers without popovers.
 const regionStyles = `:host {
-  position: fixed; inset: auto; margin: 0; padding: 0; border: 0; background: none; overflow: visible;
-  inline-size: auto; block-size: auto;
-  inset-block-end: max(16px, env(safe-area-inset-bottom)); inset-inline-end: 16px; z-index: 1000;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 8px;
-  max-inline-size: calc(100vw - 32px); pointer-events: none;
+  position: fixed; inset: auto 0 0 auto; margin: 0; border: 0; background: none; box-sizing: border-box;
+  inline-size: auto; block-size: auto; max-inline-size: 100vw; z-index: 1000;
+  /* More toasts than fit scroll. The padding keeps them off the edge, with room for their shadow. */
+  max-block-size: 100vh; max-block-size: 100dvh; overflow: hidden auto; scrollbar-width: thin;
+  padding: 32px 16px max(16px, env(safe-area-inset-bottom)) 32px;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 8px; pointer-events: none;
 }
-::slotted(*) { pointer-events: auto; }
+::slotted(*) { flex: none; pointer-events: auto; }
 .announce { ${srOnly} }
-@media (max-width: 600px) { :host { inset-inline: 12px; align-items: center; max-inline-size: none; } }`;
+@media (max-width: 600px) { :host { inset-inline: 0; padding-inline: 12px; align-items: center; } }`;
 
 /**
  * `<gb-toast kind="error">Upload failed. Your log is kept.</gb-toast>`: one toast, for something
@@ -119,6 +121,9 @@ export class GbToast extends HTMLElement {
 
   disconnectedCallback(): void {
     clearTimeout(this.#timer);
+    // Nobody is on it any more, and there's no telling when it's put back.
+    this.#hovered = false;
+    this.#focused = false;
   }
 
   attributeChangedCallback(): void {
@@ -150,7 +155,7 @@ export class GbToast extends HTMLElement {
     clearTimeout(this.#timer);
     const hadFocus = this.contains(document.activeElement) || this.#root.activeElement !== null;
     const returnFocus = this.#returnFocus;
-    this.dispatchEvent(new Event("close", { bubbles: true }));
+    this.dispatchEvent(new Event("close"));
     this.remove();
     if (hadFocus && returnFocus?.isConnected) returnFocus.focus();
   }
@@ -202,6 +207,7 @@ export class GbToastRegion extends HTMLElement {
   readonly #root = this.attachShadow({ mode: "open" });
   readonly #polite = document.createElement("div");
   readonly #alert = document.createElement("div");
+  readonly #slot = document.createElement("slot");
   readonly #said = new Map<GbToast, HTMLElement>();
   #connectedAt = 0;
 
@@ -209,20 +215,20 @@ export class GbToastRegion extends HTMLElement {
     super();
     const style = document.createElement("style");
     style.textContent = regionStyles;
-    const slot = document.createElement("slot");
-    slot.addEventListener("slotchange", () => this.#announce(slot));
+    this.#slot.addEventListener("slotchange", () => this.#announce());
     // Read out by the region, not by the toasts: a toast's own close and action buttons would be
     // read with it, and a live region added together with its text is often not read at all.
     this.#polite.className = "announce";
     this.#polite.setAttribute("role", "status");
     this.#alert.className = "announce";
     this.#alert.setAttribute("role", "alert");
-    this.#root.append(style, slot, this.#polite, this.#alert);
+    this.#root.append(style, this.#slot, this.#polite, this.#alert);
   }
 
   connectedCallback(): void {
     this.#connectedAt = Date.now();
     this.#lift();
+    this.#announce();
   }
 
   // In the top layer, where the newest is on top: shown again for each new toast, so it goes above
@@ -232,14 +238,19 @@ export class GbToastRegion extends HTMLElement {
     raise(this);
   }
 
-  #announce(slot: HTMLSlotElement): void {
-    const toasts = slot.assignedElements().filter((element) => element instanceof GbToast);
+  #announce(): void {
+    // Taken off the page before it could: it does once it's back.
+    if (!this.isConnected) return;
+    const toasts = this.#slot.assignedElements().filter((element) => element instanceof GbToast);
     for (const [toast, line] of this.#said) {
       if (toasts.includes(toast)) continue;
       line.remove();
       this.#said.delete(toast);
     }
-    if (toasts.some((toast) => !this.#said.has(toast))) this.#lift();
+    if (toasts.some((toast) => !this.#said.has(toast))) {
+      this.#lift();
+      this.scrollTop = this.scrollHeight;
+    }
     for (const toast of toasts) {
       if (this.#said.has(toast)) continue;
       const line = document.createElement("p");
@@ -262,11 +273,6 @@ export class GbToastRegion extends HTMLElement {
  * Errors say what happened and what to do.
  */
 export function toast(message: string, options: ToastOptions = {}): GbToast {
-  let region = document.querySelector<GbToastRegion>("gb-toast-region");
-  if (!region) {
-    region = document.createElement("gb-toast-region") as GbToastRegion;
-    document.body.append(region);
-  }
   const element = document.createElement("gb-toast") as GbToast;
   if (options.kind) element.kind = options.kind;
   element.append(message);
@@ -281,7 +287,7 @@ export function toast(message: string, options: ToastOptions = {}): GbToast {
     });
     element.append(button);
   }
-  region.append(element);
+  toastRegion().append(element);
   return element;
 }
 

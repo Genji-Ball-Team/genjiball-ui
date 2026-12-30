@@ -57,7 +57,16 @@ gb-field:dir(rtl) > [role="switch"]:checked + .gb-field-mark { translate: -14px 
 /* Tap targets on phones and tablets: at least 40px tall. */
 @media (pointer: coarse) {
   gb-field > :is(input, select) { block-size: 40px; }
+  gb-field > :is(input:not([type="checkbox"]), select, textarea) { font-size: var(--touch-input-size); }
   gb-field:has(> [type="checkbox"]) { min-block-size: 40px; }
+}
+/* With the system's own colours the switch says its state by its fill and the knob against it. */
+@media (forced-colors: active) {
+  gb-field > [role="switch"], gb-field > [role="switch"] + .gb-field-mark { forced-color-adjust: none; }
+  gb-field > [role="switch"] { background: Canvas; border-color: ButtonText; }
+  gb-field > [role="switch"] + .gb-field-mark { background: ButtonText; }
+  gb-field > [role="switch"]:checked { background: Highlight; border-color: Highlight; }
+  gb-field > [role="switch"]:checked + .gb-field-mark { background: HighlightText; }
 }
 @media (prefers-reduced-motion: reduce) { .gb-field-mark { transition: none; } }`;
 
@@ -88,7 +97,7 @@ export class GbField extends HTMLElement {
   readonly #error = document.createElement("p");
   readonly #mark = document.createElement("span");
   #control: HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined;
-  // A field defined before the parser reaches its children waits for the control to arrive.
+  // The control can arrive after the field is defined, while the page is parsed, or be replaced.
   #observer: MutationObserver | undefined;
 
   constructor() {
@@ -103,16 +112,15 @@ export class GbField extends HTMLElement {
 
   connectedCallback(): void {
     adoptStyles(this.getRootNode());
-    if (!this.#attach()) {
-      this.#observer ??= new MutationObserver(() => {
-        if (this.#attach()) this.#stopObserving();
-      });
-      this.#observer.observe(this, { childList: true });
-    }
+    this.#attach();
+    this.#observer ??= new MutationObserver(() => {
+      if (this.#find() !== this.#control) this.#attach();
+    });
+    this.#observer.observe(this, { childList: true });
   }
 
   disconnectedCallback(): void {
-    this.#stopObserving();
+    this.#observer?.disconnect();
   }
 
   attributeChangedCallback(): void {
@@ -142,13 +150,19 @@ export class GbField extends HTMLElement {
     return this.#control;
   }
 
-  /** Finds the control and puts the label, mark and error around it. False while there's none. */
-  #attach(): boolean {
-    const control = this.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-      ":scope > :is(input, select, textarea)",
+  #find(): HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement | undefined {
+    return (
+      this.querySelector<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+        ":scope > :is(input, select, textarea)",
+      ) ?? undefined
     );
-    if (!control) return false;
+  }
+
+  /** Finds the control and puts the label, mark and error around it, once there is one. */
+  #attach(): void {
+    const control = this.#find();
     this.#control = control;
+    if (!control) return;
     control.id ||= this.#id;
     this.#label.htmlFor = control.id;
     this.prepend(this.#label);
@@ -161,7 +175,6 @@ export class GbField extends HTMLElement {
     } else this.#mark.remove();
     this.append(this.#error);
     this.#render();
-    return true;
   }
 
   #render(): void {
@@ -179,11 +192,6 @@ export class GbField extends HTMLElement {
     else control.removeAttribute("aria-describedby");
     if (error) control.setAttribute("aria-invalid", "true");
     else control.removeAttribute("aria-invalid");
-  }
-
-  #stopObserving(): void {
-    this.#observer?.disconnect();
-    this.#observer = undefined;
   }
 }
 

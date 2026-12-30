@@ -322,3 +322,37 @@ test("cells after a rowspan line up by their real column", () => {
   expect(second?.lastElementChild?.classList.contains("gb-table-num")).toBe(true);
   expect(second?.firstElementChild?.classList.contains("gb-table-num")).toBe(false);
 });
+
+test("rows that share a cell sort together", () => {
+  const table = document.createElement("gb-table") as GbTable;
+  table.innerHTML = `<table><thead><tr><th>Player</th><th data-sort data-type="number">Score</th></tr></thead>
+    <tbody><tr><td rowspan="2">Ana</td><td>1</td></tr><tr><td>3</td></tr><tr><td>Ben</td><td>2</td></tr></tbody></table>`;
+  document.body.append(table);
+  table.sort(1, "descending");
+  expect([...table.querySelectorAll("tbody tr")].map((row) => row.textContent)).toEqual([
+    "Ben2",
+    "Ana1",
+    "3",
+  ]);
+});
+
+test("fitting it right after it's filled doesn't lose the sort buttons", async () => {
+  const table = document.createElement("gb-table") as GbTable;
+  document.body.append(table);
+  table.innerHTML = `<table><thead><tr><th data-sort>Player</th></tr></thead><tbody><tr><td>Ana</td></tr></tbody></table>`;
+  table.fit();
+  await Promise.resolve();
+  expect(table.querySelectorAll(".gb-table-sort")).toHaveLength(1);
+});
+
+test("a cell spanning to the end keeps to its own rows when they're sorted", () => {
+  const table = document.createElement("gb-table") as GbTable;
+  table.innerHTML = `<table><thead><tr><th data-sort>Player</th><th>Score</th></tr></thead>
+    <tbody><tr><td>Zen</td><td>9</td></tr><tr><td rowspan="0">Ana</td><td>1</td></tr><tr><td>2</td></tr></tbody></table>`;
+  document.body.append(table);
+  const rows = () => [...table.querySelectorAll("tbody tr")].map((row) => row.textContent);
+  table.sort(0, "ascending");
+  expect(rows()).toEqual(["Ana1", "2", "Zen9"]);
+  table.sort(0, "descending");
+  expect(rows()).toEqual(["Zen9", "Ana1", "2"]);
+});
