@@ -58,7 +58,7 @@ export function roundName(part: Part, round: number, rounds: number, double: boo
 const hidden: Record<Show, readonly Part[]> = {
   all: [],
   winners: ["losers", "final"],
-  losers: ["winners"],
+  losers: ["winners", "third"],
 };
 
 /** Lays the parts out: winners on top, losers under them, the grand final after both. */
@@ -67,9 +67,12 @@ export function layOut(
   { show = "all", height = card.height }: { show?: Show; height?: number } = {},
 ): Layout {
   const step = height + card.gapY;
-  const shown = matches.filter(
-    (match) => !hidden[show].includes(match.part) && (!match.decider || match.sides[0] !== null),
-  );
+  // Sorted, since a server can send them in any order.
+  const shown = matches
+    .filter(
+      (match) => !hidden[show].includes(match.part) && (!match.decider || match.sides[0] !== null),
+    )
+    .sort((a, b) => a.round - b.round || a.order - b.order);
   if (!shown.length) return { width: 0, height: 0, places: new Map(), headings: [], links: [] };
   const double = matches.some((match) => match.part === "final");
   const places = new Map<Id, Place>();

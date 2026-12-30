@@ -34,3 +34,15 @@ test("screen readers get a named meter with its numbers, kept up to date", () =>
   expect(element.getAttribute("aria-valuemin")).toBe("2100");
   expect(element.getAttribute("aria-valuemax")).toBe("2300");
 });
+
+test("a label taken away takes its spoken name with it, never the page's own", () => {
+  const element = document.createElement("gb-progress");
+  document.body.append(element);
+  element.setAttribute("label", "To Master");
+  expect(element.getAttribute("aria-label")).toBe("To Master");
+  element.removeAttribute("label");
+  expect(element.hasAttribute("aria-label")).toBe(false);
+  element.setAttribute("aria-label", "Upload");
+  element.setAttribute("value", "3");
+  expect(element.getAttribute("aria-label")).toBe("Upload");
+});

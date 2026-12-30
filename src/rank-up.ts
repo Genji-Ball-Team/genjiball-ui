@@ -80,7 +80,12 @@ gb-button { position: relative; margin-block-start: 6px; }
 @keyframes open { from { opacity: 0; transform: scaleY(0.02); } 25% { opacity: 1; } }
 @keyframes land { from { opacity: 0; transform: scale(1.12); } }
 @keyframes fly { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; transform: translateX(var(--far)); } }
-@keyframes rise { from { opacity: 0; transform: translateY(12px); } }`;
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+/* Also when it's turned on halfway through: it goes straight to the end. */
+@media (prefers-reduced-motion: reduce) {
+  .play, .play::backdrop, .play :is(h2, .rating, gb-button, .new, .light) { animation: none; }
+  .play :is(.half, .blade, .streak) { animation: none; visibility: hidden; }
+}`;
 
 /** What a rank-up says: the tier left behind and the one reached, and the rating it took. */
 export interface RankUpOptions {
@@ -100,6 +105,8 @@ export class GbRankUp extends HTMLElement {
   readonly #root = this.attachShadow({ mode: "open" });
   readonly #dialog = document.createElement("dialog");
   #counting: ReturnType<typeof setTimeout> | undefined;
+  #shown = false;
+  #settle = (): void => undefined;
 
   constructor() {
     super();
@@ -114,10 +121,16 @@ export class GbRankUp extends HTMLElement {
       if (!event.repeat && !shortcut) this.#dialog.close();
     });
     this.#dialog.addEventListener("close", () => {
-      clearTimeout(this.#counting);
       this.remove();
-      this.dispatchEvent(new Event("close"));
     });
+  }
+
+  /** Closed, or taken off the page by something else: either way it's over, once. */
+  disconnectedCallback(): void {
+    clearTimeout(this.#counting);
+    calm?.removeEventListener("change", this.#settle);
+    if (this.#shown) this.dispatchEvent(new Event("close"));
+    this.#shown = false;
   }
 
   /** Shows it, playing the cut unless motion is off. */
@@ -155,11 +168,20 @@ export class GbRankUp extends HTMLElement {
     this.#dialog.classList.toggle("play", play);
     this.#dialog.replaceChildren(element("div", "light"), title, stage, number, done);
     this.#dialog.showModal();
+    this.#shown = true;
     done.focus();
-    if (rating)
-      this.#counting = setTimeout(() => (count.value = rating.to), play ? countAfterMs : 0);
+    if (!rating) return;
+    this.#settle = () => {
+      clearTimeout(this.#counting);
+      count.value = rating.to;
+    };
+    this.#counting = setTimeout(this.#settle, play ? countAfterMs : 0);
+    // Motion turned off halfway through: the number is there at once too.
+    calm?.addEventListener("change", this.#settle);
   }
 }
+
+const calm = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
 
 // Once the new name has landed and the number is there to see.
 const countAfterMs = 1850;

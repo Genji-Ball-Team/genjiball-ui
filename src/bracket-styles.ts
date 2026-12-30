@@ -6,6 +6,8 @@ import { liveStyles } from "./tourney-parts.js";
 export const bracketStyles = `:host { display: block; position: relative; min-inline-size: 0; font-variant-numeric: tabular-nums; }
 :host([hidden]) { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
+.count { margin: 0 0 14px; color: var(--soft); font-size: var(--compact-size); }
+.count[hidden] { display: none; }
 .scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding-block-end: 10px; }
 .scroll:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; border-radius: var(--r); }
 /* What's cut off fades out, so it's clear there's more that way. */
@@ -61,7 +63,8 @@ ${liveStyles}
 }
 .side + .side { border-block-start: 1px solid var(--line); }
 .seed { flex: none; inline-size: 15px; color: var(--muted); font-size: var(--title-chip-size); text-align: center; }
-.name { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long name takes a second line, so two teams that start the same can be told apart. */
+.name { flex: 1; min-inline-size: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; line-height: 1.08; overflow-wrap: anywhere; }
 .score { flex: none; display: grid; place-items: center; align-self: stretch; min-inline-size: 34px; padding-inline: 6px; color: var(--soft); font-weight: 600; }
 .won { color: var(--fg); font-weight: 650; }
 .won .score { background: var(--key); color: var(--fg); font-weight: 750; }
@@ -70,6 +73,8 @@ ${liveStyles}
 .champion .name, .champion .cup { color: var(--gold); }
 .champion .cup { inline-size: 16px; block-size: 16px; margin-inline-end: 6px; }
 .cup svg { display: block; inline-size: 100%; block-size: 100%; }
+.side.me { box-shadow: inset 3px 0 var(--fg); }
+.side.me:not(.champion) .name { color: var(--fg); }
 .side.traced { background: var(--raised); }
 .side.traced:not(.champion) .name { color: var(--fg); }
 /* The whole match opens its page; it lies over the sides, whose names are in its label. */

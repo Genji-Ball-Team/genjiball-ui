@@ -88,7 +88,8 @@ test("correcting a score so the match ends earlier asks about the game after it"
 test("who gives up loses, whatever was played, and only one can", () => {
   const [kyoryu, ronin] = root().querySelectorAll<HTMLInputElement>('input[type="checkbox"]');
   kyoryu?.click();
-  expect(status()).toBe("Ronin wins");
+  expect(status()).toBe("Ronin wins by forfeit");
+  expect(root().querySelector(".void")).not.toBeNull();
   ronin?.click();
   expect(kyoryu?.checked).toBe(false);
   submit();
@@ -137,4 +138,12 @@ test("new names keep what's typed in; no match shows no form", () => {
   element.match = undefined;
   expect(root().querySelector("form")?.hidden).toBe(true);
   expect(boxes()).toHaveLength(0);
+});
+
+test("a refresh of the same match keeps what's typed, a new result replaces it", () => {
+  type(0, 15);
+  element.match = structuredClone({ ...plain, bestOf: 3 });
+  expect(boxes()[0]?.value).toBe("15");
+  element.match = { ...plain, bestOf: 3, games: [[9, 15]] };
+  expect(boxes()[0]?.value).toBe("9");
 });

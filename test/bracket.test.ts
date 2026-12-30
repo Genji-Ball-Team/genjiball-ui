@@ -137,4 +137,34 @@ describe("gb-bracket", () => {
   test("with no matches it says so", () => {
     expect(texts(make([], { plan: [] }), ".empty")).toEqual(["No bracket yet."]);
   });
+
+  test("predicting says how many are picked, and how many later picks went", () => {
+    const element = make(["predict"], { plan: planBracket(4, { format: "single" }) });
+    const count = () => element.shadowRoot?.querySelector(".count")?.textContent;
+    const pick = (id: string) => all(element, `[data-key="${id}"]`)[0]?.click();
+    expect(count()).toBe("0 of 3 picked");
+    pick("1:0");
+    pick("2:0");
+    pick("3:0");
+    expect(count()).toBe("3 of 3 picked");
+    pick("1:1");
+    expect(count()).toBe("2 of 3 picked, 1 later pick cleared");
+  });
+
+  test("a pick says its match, and `me` marks the viewer's own rows", () => {
+    const element = make(["predict"]);
+    expect(all(element, "button.side")[0]?.getAttribute("aria-label")).toBe("Kyoryu, match 1");
+    element.setAttribute("me", "1");
+    expect(texts(element, ".me .name")).toEqual(["Kyoryu"]);
+  });
+
+  test("the champion is the final's winner, whatever order the matches come in", () => {
+    let played = planBracket(4, { format: "single" });
+    for (const id of [1, 2, 3]) played = win(played, id, 0);
+    const element = make([], { plan: played.toReversed() });
+    expect(texts(element, ".champion .name").at(-1)).toBe("Kyoryu");
+    expect(all(element, ".side.champion").length).toBe(
+      all(make([], { plan: played }), ".side.champion").length,
+    );
+  });
 });

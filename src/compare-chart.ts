@@ -138,7 +138,10 @@ export class GbCompareChart extends HTMLElement {
     this.#draw();
     if (typeof ResizeObserver === "undefined") return;
     this.#resize = new ResizeObserver(() => {
-      if (this.clientWidth !== this.#width) this.#render();
+      if (this.clientWidth === this.#width) return;
+      // A line that hasn't been seen yet would draw in again after each resize: it just shows.
+      this.#stopDrawing?.();
+      this.#render();
     });
     this.#resize.observe(this);
   }

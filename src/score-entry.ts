@@ -6,7 +6,7 @@ import { byId, el } from "./tourney-parts.js";
 const styles = `:host { display: block; max-inline-size: 420px; font-variant-numeric: tabular-nums; }
 :host([hidden]) { display: none; }
 *, *::before, *::after { box-sizing: border-box; }
-form { display: grid; gap: 14px; }
+form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
 form[hidden] { display: none; }
 .grid { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 8px 10px; }
 .head { align-self: end; min-inline-size: 0; font-size: var(--compact-size); font-weight: 650; line-height: 1.2; text-align: center; overflow-wrap: anywhere; }
@@ -20,14 +20,16 @@ input::-webkit-inner-spin-button, input::-webkit-outer-spin-button { appearance:
 input:hover { border-color: var(--muted); }
 input:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 input.more { background: var(--key); }
+/* Given up: what was played no longer decides it. */
+.void input:not(:focus) { background: none; color: var(--muted); }
 [aria-invalid="true"] { border-color: var(--down); }
 fieldset { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin: 0; padding: 12px 0 0; border: 0; border-block-start: 1px solid var(--line); font-size: var(--compact-size); }
 legend { float: inline-start; padding: 0; color: var(--muted); font-size: var(--small-size); }
 label { display: inline-flex; min-inline-size: 0; overflow-wrap: anywhere; align-items: center; gap: 7px; min-block-size: 28px; cursor: pointer; }
 input[type="checkbox"] { flex: none; appearance: none; inline-size: 18px; block-size: 18px; padding: 0; border-radius: var(--r-chip); cursor: pointer; }
 input[type="checkbox"]:checked { border: 5px solid var(--green); background: var(--bg); }
-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.status { margin: 0; color: var(--soft); font-size: var(--compact-size); }
+footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.status { flex: 1 1 140px; min-inline-size: 0; margin: 0; overflow-wrap: anywhere; color: var(--soft); font-size: var(--compact-size); }
 .status.wrong { color: var(--down); }
 @media (pointer: coarse) { label { min-block-size: 40px; } }`;
 
@@ -97,8 +99,10 @@ export class GbScoreEntry extends HTMLElement {
   }
 
   set match(value: BracketMatch | undefined) {
+    // A refresh with nothing new in it leaves what's being typed in alone.
+    const same = value && this.#match && resultOf(value) === resultOf(this.#match);
     this.#match = value;
-    this.#reset();
+    if (!same) this.#reset();
   }
 
   get sides(): readonly Side[] {
@@ -214,6 +218,10 @@ export class GbScoreEntry extends HTMLElement {
     });
     const winner = this.#winner(games);
     this.#heads.forEach((head, at) => head.classList.toggle("won", winner === at));
+    this.#grid.classList.toggle(
+      "void",
+      this.#gaveUp.some((box) => box.checked),
+    );
     this.#say(games, winner);
     this.#save.toggleAttribute("disabled", winner === undefined || this.#problem(games) !== "");
   }
@@ -250,7 +258,7 @@ export class GbScoreEntry extends HTMLElement {
     const forfeit = this.#gaveUp.some((box) => box.checked);
     const other = winner === 0 ? 1 : 0;
     const score = this.#bestOf > 1 ? ` ${won(winner)}–${won(other)}` : "";
-    this.#status.textContent = `${this.#heads[winner].textContent} wins${forfeit ? "" : score}`;
+    this.#status.textContent = `${this.#heads[winner].textContent} wins${forfeit ? " by forfeit" : score}`;
   }
 
   #onSubmit(event: Event): void {
@@ -270,6 +278,10 @@ export class GbScoreEntry extends HTMLElement {
   }
 }
 
+/** What a match has that the form starts from. */
+const resultOf = ({ id, sides, bestOf, games, winner, forfeit }: BracketMatch): string =>
+  JSON.stringify([id, sides, bestOf, games, winner, forfeit]);
+
 function checkbox(): HTMLInputElement {
   const box = el("input");
   box.type = "checkbox";
@@ -277,7 +289,7 @@ function checkbox(): HTMLInputElement {
 }
 
 const isPoints = (value: number | undefined): value is number =>
-  value !== undefined && Number.isInteger(value) && value >= 0;
+  value !== undefined && Number.isSafeInteger(value) && value >= 0;
 
 const isEmpty = (row: { inputs: [HTMLInputElement, HTMLInputElement] } | undefined): boolean =>
   row !== undefined && row.inputs.every((input) => input.value.trim() === "");

@@ -36,6 +36,16 @@ describe.each(surfaces)("on %s", (surface) => {
   });
 });
 
+/** `washedMuted` as the browser mixes it: in OKLab, where two colours of one hue go straight over. */
+function washedMutedRgb() {
+  const share = Number(/in oklab, var\(--soft\) (\d+)%, var\(--bg\)/.exec(washedMuted)?.[1]) / 100;
+  const parts = (name: TokenName) => (tokens[name].match(/[\d.]+/g) ?? []).map(Number);
+  const [soft, bg] = [parts("soft"), parts("bg")];
+  expect(soft[2]).toBe(bg[2]);
+  const mix = (at: number) => (soft[at] ?? 0) * share + (bg[at] ?? 0) * (1 - share);
+  return oklchToRgb(`oklch(${mix(0).toFixed(3)}% ${mix(1).toFixed(5)} ${soft[2]})`);
+}
+
 test("a segmented control's chosen option: its text, and told apart from the others by it", () => {
   expect(contrastRatio(rgb("fg"), rgb("key"))).toBeGreaterThanOrEqual(text);
   expect(contrastRatio(rgb("fg"), rgb("muted"))).toBeGreaterThanOrEqual(ui);
@@ -46,9 +56,7 @@ test("a segmented control's chosen option: its text, and told apart from the oth
 describe.each(surfaces)("a wash on %s", (surface) => {
   test.each(tiers)("%s: text over it", (tier) => {
     const washed = blend(rgb(tier), rgb(surface), 0.16);
-    expect(washedMuted).toContain("var(--soft) 84%, var(--bg)");
-    const muted = blend(rgb("soft"), rgb("bg"), 0.84);
-    for (const colour of [rgb("fg"), rgb("soft"), muted])
+    for (const colour of [rgb("fg"), rgb("soft"), washedMutedRgb()])
       expect(contrastRatio(colour, washed)).toBeGreaterThanOrEqual(text);
   });
 });

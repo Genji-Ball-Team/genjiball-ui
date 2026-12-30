@@ -12,6 +12,8 @@ export interface Filled {
   last: boolean;
   /** The facts its round's heading already says. */
   shared: string;
+  /** The viewer's own side, by its id as text. */
+  me: string | null;
 }
 
 /** "Winner of 3", for a side that isn't known yet. */
@@ -44,7 +46,7 @@ export function matchCard(filled: Filled, onPick?: (side: Id) => void): HTMLLIEl
 }
 
 function sideRow(
-  { match, sides, pick, last }: Filled,
+  { match, sides, pick, last, me }: Filled,
   at: 0 | 1,
   score: string,
   onPick?: (side: Id) => void,
@@ -66,10 +68,12 @@ function sideRow(
     el("span", "name", side.name),
   );
   row.dataset.side = String(id);
+  row.classList.toggle("me", String(id) === me);
   if (row instanceof HTMLButtonElement && canPick) {
     row.type = "button";
     row.dataset.key = `${match.id}:${at}`;
     row.setAttribute("aria-pressed", String(pick === id));
+    row.setAttribute("aria-label", `${side.name}, match ${match.id}`);
     if (pick !== undefined && pick !== id) row.classList.add("passed");
     row.append(el("span", "score", el("span", "mark")));
     row.addEventListener("click", () => onPick(id));

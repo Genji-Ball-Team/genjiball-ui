@@ -35,6 +35,7 @@ export class GbProgress extends HTMLElement {
 
   readonly #root = this.attachShadow({ mode: "open" });
   readonly #fill = document.createElement("div");
+  #labelled = false;
   #stopWaiting: (() => void) | undefined;
 
   constructor() {
@@ -108,7 +109,14 @@ export class GbProgress extends HTMLElement {
     this.setAttribute("aria-valuemax", String(max));
     this.setAttribute("aria-valuenow", String(value));
     const label = this.getAttribute("label");
-    if (label) this.setAttribute("aria-label", label);
+    if (label) {
+      this.setAttribute("aria-label", label);
+      this.#labelled = true;
+    } else if (this.#labelled) {
+      // Only the name it gave itself, never the page's own.
+      this.removeAttribute("aria-label");
+      this.#labelled = false;
+    }
   }
 }
 

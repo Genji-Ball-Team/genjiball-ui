@@ -35,15 +35,17 @@ export interface PickDetail {
  * - `predict`: every undecided match takes a pick of who wins, and its side goes on to the next one.
  *   Each pick fires `pick` (`detail`: {@link PickDetail}). Without it, `picks` shows them next to the
  *   matches: right, wrong or still open.
+ * - `me`: the viewer's own side, by its id. Its rows stand out, and the bracket starts at its next match.
  * - `full`: as wide as the bracket, for a picture of it. Otherwise it scrolls sideways, starting at
- *   the first match still to play, or at the final once all are played.
+ *   what's live, else the first match still to play, or at the final once all are played.
  * - A result that comes in while it's on screen plays the blade slash over its match.
  */
 export class GbBracket extends HTMLElement {
-  static readonly observedAttributes = ["label", "show", "predict", "full"];
+  static readonly observedAttributes = ["label", "show", "predict", "full", "me"];
 
   readonly #root = this.attachShadow({ mode: "open" });
   readonly #scroll = el("div", "scroll");
+  readonly #count = el("p", "count");
   #sides: readonly Side[] = [];
   #plan: readonly BracketMatch[] = [];
   #picks: Picks = new Map();
@@ -56,12 +58,14 @@ export class GbBracket extends HTMLElement {
 
   constructor() {
     super();
+    this.#scroll.addEventListener("focusin", ({ target }) => this.#reveal(target as HTMLElement));
     this.#scroll.addEventListener("scroll", () => this.#edges(), { passive: true });
     this.#scroll.addEventListener("pointermove", (event) => this.#trace(sideAt(event)));
     this.#scroll.addEventListener("pointerleave", () => this.#trace(undefined));
     const style = document.createElement("style");
     style.textContent = bracketStyles;
-    this.#root.append(style, this.#scroll);
+    this.#count.setAttribute("role", "status");
+    this.#root.append(style, this.#count, this.#scroll);
     upgradeProperties(this, ["sides", "plan", "picks"]);
   }
 
@@ -125,6 +129,7 @@ export class GbBracket extends HTMLElement {
     const predict = this.hasAttribute("predict");
     const filled = fillBracket(this.#plan, predict ? this.#picks : undefined);
     if (!filled.length) {
+      this.#count.textContent = "";
       this.#scroll.replaceChildren(el("p", "empty", "No bracket yet."));
       return;
     }
@@ -150,6 +155,7 @@ export class GbBracket extends HTMLElement {
       this.#drawChampion(links);
     }
     this.#placed = true;
+    this.#tally(filled, 0);
     this.#edges();
   }
 
@@ -158,6 +164,7 @@ export class GbBracket extends HTMLElement {
     const matches = new Map(plan.map((match) => [match.id, match]));
     const sides = byId(this.#sides);
     const predict = this.hasAttribute("predict");
+    const me = this.getAttribute("me");
     this.#cards = new Map();
     return layout.headings.map((round) => {
       const played = round.matches.flatMap((id) => matches.get(id) ?? []);
@@ -167,7 +174,7 @@ export class GbBracket extends HTMLElement {
       const list = el("ul");
       for (const match of played) {
         const pick = this.#picks.get(match.id);
-        const filled: Filled = { match, sides, pick, last: match === last, shared: facts };
+        const filled: Filled = { match, sides, pick, last: match === last, shared: facts, me };
         const drawn = matchCard(filled, predict ? (side) => this.#pick(match.id, side) : undefined);
         place(drawn, layout.places.get(match.id));
         this.#cards.set(match.id, drawn);
@@ -198,8 +205,10 @@ export class GbBracket extends HTMLElement {
   }
 
   #pick(match: Id, side: Id): void {
+    const before = new Map(this.#picks).set(match, side).size;
     this.#picks = pickWinner(this.#plan, this.#picks, match, side);
     this.#render();
+    this.#tally(fillBracket(this.#plan, this.#picks), before - this.#picks.size);
     this.dispatchEvent(
       new CustomEvent<PickDetail>("pick", {
         bubbles: true,
@@ -209,6 +218,17 @@ export class GbBracket extends HTMLElement {
     );
   }
 
+  /** While predicting: how many are picked, and how many later picks the last one took away. */
+  #tally(plan: readonly BracketMatch[], cleared: number): void {
+    const open = plan.filter(
+      (match) => match.winner === undefined && (!match.decider || match.sides[0] !== null),
+    );
+    this.#count.hidden = !this.hasAttribute("predict") || !open.length;
+    const picked = open.filter((match) => winnerOf(match, this.#picks) !== null).length;
+    const gone = cleared ? `, ${cleared} later ${cleared === 1 ? "pick" : "picks"} cleared` : "";
+    this.#count.textContent = `${picked} of ${open.length} picked${gone}`;
+  }
+
   /** Focuses what `key` names, or else what's left of its match: a decided one has no buttons. */
   #refocus(key: string): void {
     const keyed = [...this.#scroll.querySelectorAll<HTMLElement>("[data-key]")];
@@ -216,7 +236,6 @@ export class GbBracket extends HTMLElement {
     const target =
       keyed.find(({ dataset }) => dataset.key === key) ??
       keyed.find(({ dataset }) => dataset.key?.startsWith(match));
-    if (!target) this.#scroll.tabIndex = 0;
     (target ?? this.#scroll).focus({ preventScroll: true });
   }
 
@@ -245,15 +264,38 @@ export class GbBracket extends HTMLElement {
     this.#stopDraw = whenSeen(this, () => links.classList.add("draw"));
   }
 
-  /** Starts at the first match that can be played now, or at the end once everything is decided. */
+  /**
+   * Starts at the viewer's own next match, else what's live, else the first that can be played, or at
+   * the end once everything is decided.
+   */
   #toNext(matches: readonly BracketMatch[], layout: Layout): void {
-    const next = matches
-      .filter((match) => match.winner === undefined && !match.sides.includes(null))
-      .map((match) => layout.places.get(match.id)?.x)
-      .filter((x) => x !== undefined);
+    const me = this.getAttribute("me");
+    const open = matches.filter(
+      (match) => match.winner === undefined && layout.places.has(match.id),
+    );
+    const ready = open.filter((match) => !match.sides.includes(null));
+    const best = [
+      open.filter((match) => match.sides.some((side) => side !== null && String(side) === me)),
+      ready.filter((match) => match.live),
+      ready,
+    ].find((some) => some.length);
+    const next = (best ?? []).map((match) => layout.places.get(match.id)?.x ?? 0);
     if (next.length) this.#scroll.scrollLeft = Math.min(...next) - card.gapX;
-    else if (matches.every((match) => match.winner !== undefined || match.decider))
-      this.#scroll.scrollLeft = layout.width;
+    else if (!open.length) this.#scroll.scrollLeft = layout.width;
+  }
+
+  /**
+   * Brings a row reached with the keyboard in between the fades: the browser leaves one alone that's
+   * already partly there. Not for the pointer, or the row would move away under the click.
+   */
+  #reveal(row: HTMLElement): void {
+    if (row === this.#scroll || !row.matches(":focus-visible")) return;
+    const box = row.getBoundingClientRect();
+    const view = this.#scroll.getBoundingClientRect();
+    const right = box.right + card.gapX - view.right;
+    const left = box.left - card.gapX - view.left;
+    if (right > 0) this.#scroll.scrollLeft += right;
+    else if (left < 0) this.#scroll.scrollLeft += left;
   }
 
   #edges(): void {
@@ -261,9 +303,9 @@ export class GbBracket extends HTMLElement {
     const cut = scrollWidth > clientWidth + 1 && !this.hasAttribute("full");
     this.#scroll.classList.toggle("more-start", cut && scrollLeft > 4);
     this.#scroll.classList.toggle("more-end", cut && scrollLeft + clientWidth < scrollWidth - 4);
-    // Only something to scroll takes the focus, for the arrow keys.
-    if (cut) this.#scroll.tabIndex = 0;
-    else this.#scroll.removeAttribute("tabindex");
+    // Only something to scroll is in the tab order, for the arrow keys. It can always be given the
+    // focus, for when what had it is gone.
+    this.#scroll.tabIndex = cut ? 0 : -1;
   }
 }
 
@@ -274,7 +316,9 @@ const pickHeight = 83;
 function lastOf(plan: readonly BracketMatch[]): BracketMatch | undefined {
   const decider = plan.find((match) => match.decider && match.sides[0] !== null);
   const final = plan.find((match) => match.part === "final" && !match.decider);
-  return decider ?? final ?? plan.findLast((match) => match.part === "winners");
+  if (decider ?? final) return decider ?? final;
+  const winners = plan.filter((match) => match.part === "winners");
+  return winners.toSorted((a, b) => a.round - b.round).at(-1);
 }
 
 function place(element: HTMLElement, at: Place | undefined): void {

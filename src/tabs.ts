@@ -143,6 +143,15 @@ export class GbTabs extends HTMLElement {
     this.selected = index;
     slideMarker(before, tab);
     this.dispatchEvent(new Event("change", { bubbles: true }));
+    this.#reveal(tab);
+  }
+
+  /** Scrolls a row too long for its box so the whole tab shows, with room for its focus ring. */
+  #reveal(tab: HTMLElement): void {
+    const row = this.#list.getBoundingClientRect();
+    const box = tab.getBoundingClientRect();
+    if (box.right + 8 > row.right) this.#list.scrollLeft += box.right + 8 - row.right;
+    else if (box.left - 8 < row.left) this.#list.scrollLeft += box.left - 8 - row.left;
   }
 
   readonly #onClick = (event: MouseEvent): void => {

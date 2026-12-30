@@ -31,6 +31,43 @@ test("the best two seeds are in different halves", () => {
   expect(seedOrder(8)).toEqual([1, 8, 4, 5, 2, 7, 3, 6]);
 });
 
+test("a result only counts once both sides are known", () => {
+  const [semi, , final] = planBracket(4, { format: "single" }) as [
+    BracketMatch,
+    BracketMatch,
+    BracketMatch,
+  ];
+  const early = fillBracket([semi, { ...final, winner: 0, games: [[15, 9]] }]);
+  expect(early[1]?.winner).toBeUndefined();
+  expect(early[1]?.games).toBeUndefined();
+});
+
+test("a later pick never brings back a result that no longer stands", () => {
+  const matches = planBracket(4, { format: "single" }).map((match) =>
+    match.part === "winners" && match.round === 2 ? { ...match, winner: 0 as const } : match,
+  );
+  const picks = new Map([
+    [1, 1],
+    [2, 2],
+  ]);
+  const final = fillBracket(matches, picks).at(-1);
+  expect(final?.sides).toEqual([1, 2]);
+  expect(final?.winner).toBeUndefined();
+});
+
+test("the order the matches come in doesn't change the picture", () => {
+  const matches = planBracket(8, { format: "single", third: true });
+  const places = (list: BracketMatch[]) =>
+    [...layOut(list).places].toSorted(([a], [b]) => Number(a) - Number(b));
+  expect(places(matches.toReversed())).toEqual(places(matches));
+});
+
+test("only the losers of a single elimination is nothing to draw, third place or not", () => {
+  const layout = layOut(planBracket(8, { format: "single", third: true }), { show: "losers" });
+  expect(layout.places.size).toBe(0);
+  expect(layout.width).toBeGreaterThanOrEqual(0);
+});
+
 describe("planBracket", () => {
   test.each([2, 3, 4, 5, 6, 7, 8, 9, 12, 16, 21])(
     "%i sides, double: all but one lose twice",

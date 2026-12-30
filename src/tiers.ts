@@ -19,7 +19,7 @@ export function tierRules(selector: (tier: Tier) => string, property: string): s
 }
 
 /** Muted text on a wash: a little lighter, since the light takes away from its contrast. */
-export const washedMuted = "color-mix(in oklab, var(--soft) 84%, var(--bg))";
+export const washedMuted = "color-mix(in oklab, var(--soft) 90%, var(--bg))";
 
 /**
  * For any element with `data-tier="champion"`: `--tier` is that tier's colour, and `.gb-wash` lays a

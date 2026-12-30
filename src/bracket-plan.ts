@@ -4,6 +4,7 @@
  */
 import type { Tier } from "./tiers.js";
 
+/** An id. Within one plan no two may read the same: not both 1 and "1". */
 export type Id = string | number;
 
 /** A player in a side. */
@@ -177,11 +178,13 @@ export function winnerOf(match: BracketMatch, picks?: Picks): Id | null {
 /**
  * The matches with every side filled in that the results, and the picks, decide. A side that comes
  * from another match is always worked out again, so a corrected or withdrawn result moves the right
- * one on. A later match that was already decided between other sides loses its result: it has to be
- * played, or entered, again.
+ * one on. A match decided between other sides, or before both were known, loses its result: it has to
+ * be played, or entered, again. To put a side in by hand, take its feed out of `from`.
  */
 export function fillBracket(matches: readonly BracketMatch[], picks?: Picks): BracketMatch[] {
-  const given = new Map(matches.map((match) => [match.id, match]));
+  // Picks only go on from what's really been played, so the results are settled first.
+  const settled = picks ? fillBracket(matches) : matches;
+  const given = new Map(settled.map((match) => [match.id, match]));
   const filled = new Map<Id, BracketMatch>();
 
   const sideOf = (match: BracketMatch, at: 0 | 1): Id | null => {
@@ -203,11 +206,13 @@ export function fillBracket(matches: readonly BracketMatch[], picks?: Picks): Br
     const first = match.decider && match.from[0] ? filled.get(match.from[0].match) : undefined;
     if (first && winnerOf(first, picks) === first.sides[0]) sides = [null, null];
     const changed = match.sides.some((side, at) => side !== null && side !== sides[at]);
-    const made: BracketMatch = { ...(changed ? withoutResult(match) : match), sides };
+    // Nor does a result count while it isn't known who played.
+    const stands = !changed && !sides.includes(null);
+    const made: BracketMatch = { ...(stands ? match : withoutResult(match)), sides };
     filled.set(match.id, made);
     return made;
   }
-  return matches.map(fill);
+  return settled.map(fill);
 }
 
 function withoutResult(match: BracketMatch): BracketMatch {

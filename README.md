@@ -526,7 +526,8 @@ bracket.plan = fillBracket(bracket.plan.map((m) => (m.id === 1 ? { ...m, games: 
 ```
 
 - `planBracket(entrants)` seeds the sides 1 to `entrants`, gives the byes to the best and says where each winner and loser goes. The matches are plain data, so they can be stored and sent as they are.
-- `<gb-bracket show="winners">` draws one part, `predict` lets the viewer pick winners (`pick` event, `picks`), `full` drops the scrolling for a picture. A page that takes that picture needs a window as wide as the bracket.
+- `fillBracket` decides who plays from the results: a side with a feed in `from` is always its feed's winner or loser, and a result is dropped when who played changes or isn't known. To put a side in by hand, set its place in `from` to `null`.
+- `<gb-bracket show="winners">` draws one part, `predict` lets the viewer pick winners (`pick` event, `picks`), `me="<side id>"` marks the viewer's own rows and starts at their next match, `full` drops the scrolling for a picture. A page that takes that picture needs a window as wide as the bracket.
 - `<gb-match heading="Grand final">` is one match, large (`match`, `sides`, `split`); `final` makes its winner gold.
 - `<gb-score-entry>` is where staff enter a result (`match`, `sides`, `save` event). It only builds the result: the app checks who may send it.
 - `<gb-podium>` (`places`, `compact` for a list of past winners), `<gb-team size="3">` (`team`) and `<gb-countdown to="2027-01-09T19:00:00Z">`.

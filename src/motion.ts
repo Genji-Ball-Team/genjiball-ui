@@ -60,6 +60,11 @@ export function slideMarker(from: Element | undefined, to: Element | undefined):
   });
 }
 
+/** A fifth of it is on screen, or, for something far taller than the screen, half a screen of it. */
+const seenEnough = (entry: IntersectionObserverEntry): boolean =>
+  entry.isIntersecting &&
+  (entry.intersectionRatio >= 0.2 || entry.intersectionRect.height >= window.innerHeight / 2);
+
 /**
  * Runs `play` once, when `element` is on screen (a fifth of it), so a chart isn't drawn below the
  * fold where nobody sees it. Straight away in a browser without IntersectionObserver. Returns the
@@ -72,11 +77,11 @@ export function whenSeen(element: Element, play: () => void): () => void {
   }
   const observer = new IntersectionObserver(
     (entries) => {
-      if (!entries.some((entry) => entry.isIntersecting)) return;
+      if (!entries.some(seenEnough)) return;
       observer.disconnect();
       play();
     },
-    { threshold: 0.2 },
+    { threshold: [0, 0.05, 0.1, 0.2] },
   );
   observer.observe(element);
   return () => observer.disconnect();

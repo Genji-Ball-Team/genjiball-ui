@@ -64,3 +64,10 @@ test("any key ends it, but not one held down from before, nor a shortcut", async
   await done;
   expect(document.querySelector("gb-rank-up")).toBeNull();
 });
+
+test("taken off the page by something else, it still resolves", async () => {
+  const done = rankUp({ from, to });
+  document.querySelector("gb-rank-up")?.remove();
+  await done;
+  expect(document.querySelector("gb-rank-up")).toBeNull();
+});
