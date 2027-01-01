@@ -2,7 +2,7 @@
 
 The UI library for everything Genji Ball: design tokens, CSS, icons and framework-free web components (`<gb-…>`), published as `@genji-ball-team/ui` on npm.
 
-It's built for the [ranked website](https://github.com/Genji-Ball-Team/genjiball-ranked) (genjiball.us) and the [host tool](https://github.com/Genji-Ball-Team/genjiball-host-tool), which are both plain TypeScript with no framework, so the components carry their own behaviour.
+It's built for the [ranked website](https://github.com/Genji-Ball-Team/genjiball-ranked) (ranked.genjiball.us) and the [host tool](https://github.com/Genji-Ball-Team/genjiball-host-tool), which are both plain TypeScript with no framework, so the components carry their own behaviour.
 
 - **Brand rules:** [docs/brand.md](docs/brand.md). Every colour, type, icon, motion and component decision, with the reasons.
 - **Brand sheet:** [docs/brand-sheet.html](docs/brand-sheet.html). All of the rules on one page; open it in a browser.
@@ -621,7 +621,7 @@ It's on ui.genjiball.us (a Cloudflare Worker with static assets, `gallery/wrangl
 
 - **After each release.** Once a `v*` tag's npm publish succeeds, the `gallery` job builds the gallery from that commit and deploys it, so the site shows the version on npm.
 - **On its own.** Actions, Release, Run workflow deploys only the gallery, from `main`. Run from any other branch or tag, the job refuses before it touches the token. Nothing goes to npm.
-- **The token.** The deploy uses the `CLOUDFLARE_API_TOKEN` Actions secret: a token for the Genji Ball account that can edit Workers scripts and their custom domain on genjiball.us. Without it the job logs "Gallery not deployed" as a warning and skips; the npm release goes ahead either way.
+- **The token.** The deploy uses the `CLOUDFLARE_API_TOKEN` Actions secret: a token for the Genji Ball account that can edit Workers scripts and their custom domain on ranked.genjiball.us. Without it the job logs "Gallery not deployed" as a warning and skips; the npm release goes ahead either way.
 
 `npm run gallery:deploy` still deploys by hand from your machine: check `npx wrangler whoami` shows the Genji Ball account first.
 

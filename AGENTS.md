@@ -48,13 +48,13 @@ Versioned, published to npm from CI: with the `NPM_TOKEN` secret until trusted p
 
 ## Other repos
 
-| Repo                      | What it is                                                                         |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| `GenjiBall-CE`            | The game. Rank tags and their colours are on its `v1.3.3R` branch                  |
-| `genjiball-ranked`        | Cloudflare Worker: API, ratings and the website at genjiball.us. Uses this library |
-| `genjiball-host-tool`     | Tauri app that uploads matches. Uses this library                                  |
-| `Discord-Bot`             | Discord bot reading the ranked API. Uses the brand colours in embeds               |
-| `genjiball-ui` (this one) | The UI library                                                                     |
+| Repo                      | What it is                                                                                |
+| ------------------------- | ----------------------------------------------------------------------------------------- |
+| `GenjiBall-CE`            | The game. Rank tags and their colours are on its `v1.3.3R` branch                         |
+| `genjiball-ranked`        | Cloudflare Worker: API, ratings and the website at ranked.genjiball.us. Uses this library |
+| `genjiball-host-tool`     | Tauri app that uploads matches. Uses this library                                         |
+| `Discord-Bot`             | Discord bot reading the ranked API. Uses the brand colours in embeds                      |
+| `genjiball-ui` (this one) | The UI library                                                                            |
 
 - An issue here may need work in another repo. Keep one PR per repo and link them to each other (`Genji-Ball-Team/genjiball-ranked#12`).
 - Each repo has its own `AGENTS.md`; follow it when working there.
